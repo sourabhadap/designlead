@@ -21,7 +21,12 @@ def test_kit_builds_files_with_tracked_links(tmp_path, db, cfg):
     assert "New home in Runwal Garden City?" in flyers and "src=flyer-runwal-garden-city" in flyers
     links = (tmp_path / "kit" / "links.md").read_text()
     assert "https://studio.example/?src=group-runwal-garden-city" in links and "?src=google" in links
-    assert (tmp_path / "kit" / "site" / "index.html").exists()
+    site = tmp_path / "kit" / "site"
+    landing, contact = (site / "index.html").read_text(), (site / "contact.html").read_text()
+    assert "{{" not in landing and "{{" not in contact
+    assert 'href="contact.html"' in landing and 'a.href = a.getAttribute("href") + query' in landing
+    assert 'href="index.html"' in contact and "Send on WhatsApp" in contact
+    assert res["photos"] == 0 and 'id="work"' not in landing
     assert "name" in res["missing"]  # still the placeholder studio name
 
 
@@ -36,3 +41,25 @@ def test_parse_whatsapp_and_add_as_consented_inbound(db, cfg):
     src = p.pop("source")
     lead = db.get_lead(ingest(db, cfg, p, source=src, origin="inbound", consent=True)["id"])
     assert lead["consent"] == 1 and lead["budget_lakh"] == 7.5 and lead["bhk"] == 2 and lead["tier"] == "hot"
+
+
+def test_landing_escapes_values_and_rejects_non_web_links(cfg):
+    from designlead.capture.server import render_landing_page
+    cfg["business"]["name"] = "Asha {{GALLERY}} <i>"
+    cfg["business"]["portfolio_url"] = "javascript:alert(1)"
+    page = render_landing_page(cfg)
+    assert "<i>" not in page and "Asha {{GALLERY}} &lt;i&gt;" in page
+    assert "javascript:" not in page and 'class="text work" href=""' in page
+
+
+def test_kit_gallery_uses_own_photos(tmp_path, db, cfg, monkeypatch):
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    (photos / "b.JPG").write_bytes(b"x")
+    (photos / "a.png").write_bytes(b"x")
+    (photos / "notes.txt").write_text("skip")
+    cfg.setdefault("kit", {})["photos_dir"] = str(photos)
+    res = kit.build(cfg, db, tmp_path / "kit", "https://studio.example")
+    assert res["photos"] == 2
+    assert sorted(p.name for p in (tmp_path / "kit" / "site" / "img").iterdir()) == ["work-01.png", "work-02.jpg"]
+    assert 'src="img/work-01.png"' in (tmp_path / "kit" / "site" / "index.html").read_text()

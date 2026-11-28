@@ -1,7 +1,10 @@
 """The free outreach kit: everything needed to bring flat owners to you without spending money.
 
 `designlead kit` writes a folder with:
-  site/index.html   the enquiry page in WhatsApp mode: no server, host it free (GitHub Pages, Netlify Drop)
+  site/             the studio website, no server needed: host it free (Netlify Drop, GitHub Pages)
+    index.html      landing page; every button leads to contact.html and keeps the ?src= tracking
+    contact.html    the enquiry form in WhatsApp mode
+    img/            your own project photos, copied from [kit] photos_dir (default: photos/)
   links.md          one tracked link per channel and per project, so `stats` shows what actually works
   flyers.html       a printable A4 QR flyer for each handover project (print to PDF from the browser)
   messages.md       ready-to-post texts: resident-group replies, referral asks, captions, listing copy
@@ -17,7 +20,9 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from .capture.server import render_enquiry_page
+import shutil
+
+from .capture.server import render_enquiry_page, render_landing_page
 from .db import DB
 
 QR_LIB = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
@@ -192,14 +197,19 @@ def _readme(cfg: dict, base: str, missing: list[str]) -> str:
 
 {warn}Everything here is free. Owners who come through it contacted you themselves, so they are expecting your call.
 
-## 1. Put your enquiry page online (10 minutes, free)
+## 1. Put your website online (10 minutes, free)
 
-`site/index.html` needs no server. When an owner submits it, WhatsApp opens with their details addressed to you;
-they tap send and you have their number.
+The `site` folder is your studio website and needs no server: `index.html` is the landing page, and every button
+leads to `contact.html`, the enquiry form. When an owner submits it, WhatsApp opens with their details addressed
+to you; they tap send and you have their number.
+
+Photos: put 4 to 12 of your own finished-project photos in a `photos/` folder next to `designlead.toml`
+(or set `[kit] photos_dir`) and run `designlead kit` again; they appear as a gallery on the landing page.
+Use only photos of your own work.
 
 Free hosting, pick one:
-- **Netlify Drop**: open app.netlify.com/drop and drag the `site` folder onto the page. You get a link instantly.
-- **GitHub Pages**: create a new repository, upload `site/index.html`, then Settings > Pages > Deploy from branch.
+- **Netlify Drop**: open app.netlify.com/drop and drag the whole `site` folder onto the page. You get a link instantly.
+- **GitHub Pages**: create a new repository, upload everything inside `site`, then Settings > Pages > Deploy from branch.
 
 Then set your link in `designlead.toml` and regenerate, so every link and QR code points to it:
 
@@ -229,6 +239,30 @@ They land in the dashboard as an inbound lead with consent, scored and with foll
 """
 
 
+PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+
+
+def _photos(cfg: dict, site: Path) -> str:
+    """Copy the studio's own project photos into site/img and return the gallery section (empty without photos)."""
+    folder = Path(cfg.get("kit", {}).get("photos_dir") or "photos")
+    files = sorted(p for p in folder.glob("*") if p.is_file() and p.suffix.lower() in PHOTO_TYPES) if folder.is_dir() else []
+    if not files:
+        return ""
+    img = site / "img"
+    if img.exists():
+        shutil.rmtree(img)
+    img.mkdir(parents=True)
+    alt = html.escape(f"Interior by {cfg['business']['name']}")
+    figures = []
+    for i, p in enumerate(files[:12], 1):
+        name = f"work-{i:02d}{p.suffix.lower()}"
+        shutil.copyfile(p, img / name)
+        figures.append(f'<figure><img src="img/{name}" alt="{alt}" loading="lazy"></figure>')
+    return ('<section id="work"><div class="wrap"><div class="head"><h2>Recent homes</h2>'
+            '<p>A few spaces we have designed and delivered.</p></div>'
+            f'<div class="gallery">{"".join(figures)}</div></div></section>')
+
+
 def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = None) -> dict:
     out = Path(out)
     (out / "site").mkdir(parents=True, exist_ok=True)
@@ -239,12 +273,15 @@ def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = Non
     if "YOUR-SITE" in base:
         missing.append("[kit] base_url (after you host site/index.html)")
     items = projects(db)
-    (out / "site" / "index.html").write_text(render_enquiry_page(cfg, mode="whatsapp"), encoding="utf-8")
+    site = out / "site"
+    gallery = _photos(cfg, site)
+    (site / "index.html").write_text(render_landing_page(cfg, contact="contact.html", gallery=gallery), encoding="utf-8")
+    (site / "contact.html").write_text(render_enquiry_page(cfg, mode="whatsapp", home="index.html"), encoding="utf-8")
     (out / "flyers.html").write_text(_flyers(cfg, base, items), encoding="utf-8")
     (out / "links.md").write_text(_links(cfg, base, items), encoding="utf-8")
     (out / "messages.md").write_text(_messages(cfg, base, items), encoding="utf-8")
     (out / "README.md").write_text(_readme(cfg, base, missing), encoding="utf-8")
-    return {"out": str(out), "projects": len(items), "missing": missing, "base": base}
+    return {"out": str(out), "projects": len(items), "missing": missing, "base": base, "photos": gallery.count("<figure>")}
 
 
 # ---------------------------------------------------------------------------------------------- WhatsApp in

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from collections import defaultdict, deque
@@ -18,15 +19,44 @@ from ..phone import wa_link
 MAX_BODY = 20_000
 
 
-def render_enquiry_page(cfg: dict, mode: str = "server") -> str:
-    """The enquiry page. mode="whatsapp" needs no server: submissions open WhatsApp to the studio."""
+def _esc(v) -> str:
+    return str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _web_url(v) -> str:
+    """Only http(s) links reach the page; anything else becomes empty and the page hides the link."""
+    v = str(v or "").strip()
+    return _esc(v) if v.lower().startswith(("https://", "http://")) else ""
+
+
+def area_names(cfg: dict, limit: int = 4) -> str:
+    """'Kalyan, Dombivli, Thane and Palava' from the focus areas (or service areas, or the city)."""
+    t = cfg.get("targeting", {})
+    names = [str(a).strip().title() for a in (t.get("priority_areas") or t.get("service_areas") or []) if str(a).strip()][:limit]
+    names = names or [str(cfg["business"].get("city") or "your city")]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _fill(template: str, cfg: dict, extra: dict[str, str]) -> str:
     b = cfg["business"]
-    page = resources.files("designlead").joinpath("web/index.html").read_text(encoding="utf-8")
-    html_safe = lambda v: str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")  # noqa: E731
-    for key, value in {"BUSINESS_NAME": html_safe(b["name"]), "OWNER": html_safe(b["owner"]), "CITY": html_safe(b["city"]),
-                       "MODE": mode, "WHATSAPP": "".join(c for c in str(b["whatsapp"]) if c.isdigit())}.items():
-        page = page.replace("{{" + key + "}}", value)
-    return page
+    web = resources.files("designlead").joinpath("web")
+    page = web.joinpath(template).read_text(encoding="utf-8")
+    values = {"BASE_CSS": web.joinpath("site.css").read_text(encoding="utf-8"),
+              "BUSINESS_NAME": _esc(b["name"]), "OWNER": _esc(b["owner"]), "CITY": _esc(b["city"]),
+              "AREAS": _esc(area_names(cfg)), "PORTFOLIO": _web_url(b.get("portfolio_url")),
+              "WHATSAPP": "".join(c for c in str(b["whatsapp"]) if c.isdigit()), **extra}
+    # One pass, so a value (say, a studio name containing "{{") is never itself treated as a placeholder.
+    return re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: values.get(m.group(1), m.group(0)), page)
+
+
+def render_enquiry_page(cfg: dict, mode: str = "server", home: str = "#") -> str:
+    """The enquiry form. mode="whatsapp" needs no server: submissions open WhatsApp to the studio."""
+    return _fill("index.html", cfg, {"MODE": mode, "HOME": _esc(home)})
+
+
+def render_landing_page(cfg: dict, contact: str = "contact.html", gallery: str = "") -> str:
+    """The studio's landing page. Every call to action goes to `contact` and keeps the ?src= tracking."""
+    return _fill("landing.html", cfg, {"CONTACT": _esc(contact), "GALLERY": gallery})
 
 
 class Server(ThreadingHTTPServer):

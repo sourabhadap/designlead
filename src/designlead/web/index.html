@@ -3,115 +3,183 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free interior design consultation | {{BUSINESS_NAME}}</title>
+<title>Book a free consultation | {{BUSINESS_NAME}}</title>
+<meta name="description" content="Book a free interior design consultation with {{BUSINESS_NAME}} in {{CITY}}.">
+<meta name="theme-color" content="#17191a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1f2933; --muted:#616e7c; --line:#d9dee3; --brand:#1b6b5a; --bg:#faf8f5; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:520px; margin:0 auto; padding:24px 16px 48px; }
-  h1 { font-size:26px; line-height:1.2; margin:8px 0; }
-  p.lead { color:var(--muted); margin:0 0 20px; }
-  form { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:14px; }
-  label { display:grid; gap:4px; font-size:14px; color:var(--muted); }
-  input, select, textarea { font:inherit; color:var(--ink); padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  textarea { min-height:70px; resize:vertical; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .consent { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--muted); }
-  .consent input { margin-top:3px; }
-  button { font:inherit; font-weight:600; padding:12px; border:0; border-radius:8px; background:var(--brand); color:#fff; cursor:pointer; }
+{{BASE_CSS}}
+  .page { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); gap:72px; align-items:start; padding:80px 0 110px; }
+  .intro { position:sticky; top:118px; }
+  h1 { font-size:clamp(40px, 5.2vw, 68px); line-height:1.04; margin:0 0 22px; }
+  .intro p { color:var(--muted); font-size:18px; margin:0 0 32px; max-width:26em; }
+  .facts { display:grid; border-top:1px solid var(--line); max-width:420px; }
+  .fact { display:flex; gap:14px; align-items:baseline; padding:16px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .fact .n { font:400 italic 22px/1 var(--serif); color:var(--brass); width:22px; flex:none; }
+  .live { display:inline-flex; gap:10px; align-items:center; margin-top:28px; font-size:14px; color:var(--muted); }
+  .live .dot { width:8px; height:8px; border-radius:50%; background:#5fbf7f; box-shadow:0 0 0 4px rgba(95,191,127,.15); }
+
+  form { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:32px; display:grid; gap:20px;
+         box-shadow:0 50px 90px -50px rgba(0,0,0,.8); }
+  label { display:grid; gap:8px; font-size:13px; font-weight:500; color:var(--muted); min-width:0; }
+  input, select, textarea { font:16px/1.4 var(--sans); color:var(--stone); padding:13px 15px; border:1px solid var(--line);
+                            border-radius:12px; background:var(--basalt); width:100%; min-width:0; transition:border-color .15s; }
+  input::placeholder, textarea::placeholder { color:#6b6862; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brass); }
+  select { appearance:none; -webkit-appearance:none; padding-right:38px;
+           background:var(--basalt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239d988f' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 15px center; }
+  textarea { min-height:96px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .consent { display:flex; gap:12px; align-items:flex-start; font-size:13px; font-weight:400; line-height:1.55; }
+  .consent input { width:18px; height:18px; margin:1px 0 0; padding:0; accent-color:var(--brass); flex:none; }
+  .consent a, .privacy a { color:var(--brass); }
+  button { font:600 16px/1 var(--sans); padding:18px; border:0; border-radius:999px; background:var(--stone); color:var(--basalt);
+           cursor:pointer; transition:background .15s, transform .15s; }
+  button:hover { background:#fff; }
+  button:active { transform:scale(.99); }
   button[disabled] { opacity:.6; }
   .hp { position:absolute; left:-9999px; }
-  #msg { margin:12px 0 0; font-size:14px; }
-  #msg.err { color:#b42318; }
-  .privacy { margin-top:18px; font-size:13px; color:var(--muted); }
-  .privacy summary { cursor:pointer; color:var(--ink); font-weight:600; padding:4px 0; }
-  .privacy ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
-  .consent a, .privacy a { color:var(--brand); }
-  a.wa { display:inline-block; margin-top:10px; padding:10px 14px; background:#25d366; color:#063; border-radius:8px; text-decoration:none; font-weight:600; }
+  #msg { margin:0; font-size:14px; }
+  #msg:empty { display:none; }
+  #msg.err { color:#f0a49a; }
+  a.wa { display:inline-block; margin-top:10px; padding:10px 16px; background:#25d366; color:#06361a; border-radius:999px; text-decoration:none; font-weight:600; }
+
+  .privacy { margin-top:16px; font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:16px; padding:2px 20px; }
+  .privacy summary { cursor:pointer; color:var(--stone); font-weight:600; padding:14px 0; }
+  .privacy ul { margin:0 0 18px; padding-left:18px; display:grid; gap:8px; }
+  .privacy strong { color:var(--stone); font-weight:500; }
+
+  @media (max-width: 900px) {
+    .page { grid-template-columns:1fr; gap:36px; padding:44px 0 72px; }
+    .intro { position:static; }
+    .intro p { margin-bottom:22px; }
+    .facts { display:none; }
+    .live { margin-top:0; }
+  }
+  @media (max-width: 520px) {
+    .row { grid-template-columns:1fr; gap:20px; }
+    form { padding:22px 18px; border-radius:18px; }
+    .privacy { padding:2px 16px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Plan your interiors with {{BUSINESS_NAME}}</h1>
-  <p class="lead">Tell us about your space and we will get back to you on WhatsApp or phone, usually within a few hours.</p>
-  <form id="f">
-    <label>Your name <input name="name" required autocomplete="name"></label>
-    <label>Mobile number (WhatsApp) <input name="phone" required inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx"></label>
-    <div class="row">
-      <label>Area / locality <input name="locality" required placeholder="e.g. Dombivli East"></label>
-      <label>City <input name="city" value="{{CITY}}"></label>
+<header>
+  <div class="wrap">
+    <a class="mark" href="{{HOME}}">{{BUSINESS_NAME}}</a>
+    <nav>
+      <a class="text home" href="{{HOME}}">Home</a>
+      <a class="text work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap page">
+  <div class="intro">
+    <h1>Tell us about your space</h1>
+    <p>A free, no-obligation consultation. {{OWNER}} reads every enquiry personally and replies with next steps.</p>
+    <div class="facts">
+      <div class="fact"><span class="n">1</span><span>Share your flat's details here</span></div>
+      <div class="fact"><span class="n">2</span><span>We talk through how you want to live</span></div>
+      <div class="fact"><span class="n">3</span><span>You get layout ideas and a clear quote</span></div>
     </div>
-    <div class="row">
-      <label>Property
-        <select name="property_type">
-          <option value="apartment">Flat / apartment</option>
-          <option value="villa">Villa / bungalow</option>
-          <option value="office">Office</option>
-          <option value="retail">Shop / showroom</option>
-          <option value="clinic">Clinic</option>
-          <option value="restaurant">Restaurant / cafe</option>
+    <div class="live"><span class="dot"></span>Replies on WhatsApp, usually within a few hours</div>
+  </div>
+
+  <div>
+    <form id="f">
+      <label>Your name <input name="name" required autocomplete="name"></label>
+      <label>Mobile number (WhatsApp) <input name="phone" required inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx"></label>
+      <div class="row">
+        <label>Area / locality <input name="locality" required placeholder="e.g. Dombivli East"></label>
+        <label>City <input name="city" value="{{CITY}}"></label>
+      </div>
+      <div class="row">
+        <label>Property
+          <select name="property_type">
+            <option value="apartment">Flat / apartment</option>
+            <option value="villa">Villa / bungalow</option>
+            <option value="office">Office</option>
+            <option value="retail">Shop / showroom</option>
+            <option value="clinic">Clinic</option>
+            <option value="restaurant">Restaurant / cafe</option>
+          </select>
+        </label>
+        <label>BHK (homes) <input name="bhk" inputmode="numeric" placeholder="2"></label>
+      </div>
+      <div class="row">
+        <label>Scope
+          <select name="project_scope">
+            <option value="full">Full interior</option>
+            <option value="partial">Some rooms</option>
+            <option value="room">Kitchen / wardrobe only</option>
+            <option value="commercial">Commercial fit-out</option>
+          </select>
+        </label>
+        <label>Budget
+          <select name="budget">
+            <option value="">Not sure yet</option>
+            <option value="4">Under 5 lakh</option>
+            <option value="7.5">5 - 10 lakh</option>
+            <option value="15">10 - 20 lakh</option>
+            <option value="30">20 - 40 lakh</option>
+            <option value="60">40 lakh +</option>
+          </select>
+        </label>
+      </div>
+      <label>When do you want to start?
+        <select name="timeline">
+          <option value="">Not sure</option>
+          <option value="immediately">Immediately</option>
+          <option value="1-3 months">1 - 3 months</option>
+          <option value="3-6 months">3 - 6 months</option>
+          <option value="6+ months">6+ months</option>
+          <option value="just exploring">Just exploring</option>
         </select>
       </label>
-      <label>BHK (homes) <input name="bhk" inputmode="numeric" placeholder="2"></label>
-    </div>
-    <div class="row">
-      <label>Scope
-        <select name="project_scope">
-          <option value="full">Full interior</option>
-          <option value="partial">Some rooms</option>
-          <option value="room">Kitchen / wardrobe only</option>
-          <option value="commercial">Commercial fit-out</option>
-        </select>
-      </label>
-      <label>Budget
-        <select name="budget">
-          <option value="">Not sure yet</option>
-          <option value="4">Under 5 lakh</option>
-          <option value="7.5">5 - 10 lakh</option>
-          <option value="15">10 - 20 lakh</option>
-          <option value="30">20 - 40 lakh</option>
-          <option value="60">40 lakh +</option>
-        </select>
-      </label>
-    </div>
-    <label>When do you want to start?
-      <select name="timeline">
-        <option value="">Not sure</option>
-        <option value="immediately">Immediately</option>
-        <option value="1-3 months">1 - 3 months</option>
-        <option value="3-6 months">3 - 6 months</option>
-        <option value="6+ months">6+ months</option>
-        <option value="just exploring">Just exploring</option>
-      </select>
-    </label>
-    <label>Anything else we should know? <textarea name="message"></textarea></label>
-    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="consent"><input type="checkbox" name="consent" value="1" required>
-      <span>I agree that {{BUSINESS_NAME}} may contact me on WhatsApp, phone or email about this enquiry. I can reply STOP at any time. <a href="#privacy" id="pl">Privacy note</a></span></label>
-    <button id="go" type="submit">Get my free consultation</button>
-    <p id="msg" role="status"></p>
-  </form>
-  <details class="privacy" id="privacy">
-    <summary>Privacy note</summary>
-    <ul>
-      <li><strong>What we collect:</strong> only the details you enter in this form.</li>
-      <li><strong>Why:</strong> to reply to your enquiry and to plan and quote your interiors. Nothing else.</li>
-      <li><strong>Who sees them:</strong> only {{BUSINESS_NAME}}. We never sell or share your details.</li>
-      <li><strong>How long:</strong> while we discuss or work on your project. If you don't go ahead, we delete them.</li>
-      <li><strong>Your choice:</strong> reply STOP to stop messages at any time. To see, correct or delete your details, message {{OWNER}} on WhatsApp at +{{WHATSAPP}}.</li>
-      <li>If you send your enquiry on WhatsApp, WhatsApp's own privacy policy also applies to that message.</li>
-    </ul>
-  </details>
+      <label>Anything else we should know? <textarea name="message" placeholder="e.g. possession in March, want a study corner"></textarea></label>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="consent"><input type="checkbox" name="consent" value="1" required>
+        <span>I agree that {{BUSINESS_NAME}} may contact me on WhatsApp, phone or email about this enquiry. I can reply STOP at any time. <a href="#privacy" id="pl">Privacy note</a></span></label>
+      <button id="go" type="submit">Get my free consultation</button>
+      <p id="msg" role="status"></p>
+    </form>
+    <details class="privacy" id="privacy">
+      <summary>Privacy note</summary>
+      <ul>
+        <li><strong>What we collect:</strong> only the details you enter in this form.</li>
+        <li><strong>Why:</strong> to reply to your enquiry and to plan and quote your interiors. Nothing else.</li>
+        <li><strong>Who sees them:</strong> only {{BUSINESS_NAME}}. We never sell or share your details.</li>
+        <li><strong>How long:</strong> while we discuss or work on your project. If you don't go ahead, we delete them.</li>
+        <li><strong>Your choice:</strong> reply STOP to stop messages at any time. To see, correct or delete your details, message {{OWNER}} on WhatsApp at +{{WHATSAPP}}.</li>
+        <li>If you send your enquiry on WhatsApp, WhatsApp's own privacy policy also applies to that message.</li>
+      </ul>
+    </details>
+  </div>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span class="mark">{{BUSINESS_NAME}}</span>
+    <span>Interior design in {{CITY}} and nearby</span>
+    <a class="work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
+  </div>
+</footer>
 <script>
   // MODE "server": POST to designlead serve. MODE "whatsapp": no server at all; the enquiry opens in
-  // WhatsApp addressed to the studio, and the owner taps send (free hosting, e.g. GitHub Pages).
+  // WhatsApp addressed to the studio, and the owner taps send (free hosting, e.g. Netlify or GitHub Pages).
   const MODE = window.DESIGNLEAD_MODE || "{{MODE}}";
   const STUDIO_WA = "{{WHATSAPP}}";
   const API = window.DESIGNLEAD_API || "/lead";
   const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
   const src = (new URLSearchParams(location.search).get("src") || "web-form").slice(0, 60);
   const label = (name) => { const o = f[name].options; return o ? o[f[name].selectedIndex].text : f[name].value; };
+
+  // Links with nowhere to go (no portfolio set, or no landing page in server mode) are removed.
+  document.querySelectorAll("a.work").forEach((a) => { if (!a.getAttribute("href")) a.remove(); });
+  document.querySelectorAll("a.home").forEach((a) => { if (a.getAttribute("href") === "#") a.remove(); });
 
   function whatsappText(d) {
     const lines = [

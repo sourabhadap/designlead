@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{BUSINESS_NAME}} | Interior design in {{CITY}}</title>
+<meta name="description" content="{{BUSINESS_NAME}} designs complete homes for new flat owners in {{AREAS}}. Book a free consultation.">
+<meta name="theme-color" content="#17191a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+{{BASE_CSS}}
+  /* hero */
+  .hero { display:grid; grid-template-columns:1fr 1.05fr; gap:56px; align-items:center; padding:84px 0 96px; }
+  h1 { font-size:clamp(44px, 6.4vw, 84px); line-height:1.02; margin:0 0 26px; }
+  .lede { color:var(--muted); font-size:clamp(17px, 1.7vw, 19px); max-width:30em; margin:0 0 36px; }
+  .lede strong { color:var(--stone); font-weight:500; }
+  .ctas { display:flex; gap:12px; flex-wrap:wrap; }
+
+  /* the drawing: the page's one bold element */
+  .frame { background:var(--surface); border:1px solid var(--line); border-radius:22px; overflow:hidden;
+           box-shadow:0 50px 90px -40px rgba(0,0,0,.75); }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 20px;
+         border-bottom:1px solid var(--line); font-size:14px; }
+  .bar strong { font-weight:600; }
+  .chip { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 11px; white-space:nowrap; }
+  .chip .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--brass); margin-right:7px; vertical-align:1px; }
+  .plan { padding:24px 24px 14px; }
+  .plan svg { width:100%; height:auto; display:block; }
+  .plan .wall { stroke:var(--stone); stroke-width:3; fill:none; stroke-linecap:square; }
+  .plan .part { stroke:var(--stone); stroke-width:1.6; fill:none; }
+  .plan .door { stroke:var(--muted); stroke-width:1; fill:none; stroke-dasharray:3 3; }
+  .plan .furn { stroke:var(--muted); stroke-width:1; fill:none; }
+  .plan .dim { stroke:var(--brass); stroke-width:1; }
+  .plan text { font:500 9px var(--sans); fill:var(--muted); letter-spacing:.06em; }
+  .plan text.d { fill:var(--brass); }
+  .palette { display:grid; grid-template-columns:repeat(5, 1fr); border-top:1px solid var(--line); }
+  .sw { padding:14px 10px 16px; text-align:center; font-size:12px; color:var(--muted); }
+  .sw + .sw { border-left:1px solid var(--line); }
+  .sw span { display:block; width:34px; height:34px; border-radius:50%; margin:0 auto 8px; border:1px solid rgba(255,255,255,.08); }
+  .oak { background:repeating-linear-gradient(100deg, #9c7650 0 3px, #8a6644 3px 5px, #a67f58 5px 9px); }
+  .terrazzo { background:radial-gradient(circle at 22% 32%, #8a9a84 0 2.5px, transparent 3px), radial-gradient(circle at 70% 62%, #c8a66a 0 2px, transparent 2.5px),
+              radial-gradient(circle at 45% 80%, #5c605d 0 3px, transparent 3.5px), radial-gradient(circle at 78% 24%, #6f6a62 0 1.5px, transparent 2px), #e3ddd2; }
+  .linen { background:repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px), #d8d0c2; }
+  .brass { background:linear-gradient(135deg, #e2c58c, #a8844a 55%, #d6b87d); }
+  .sage { background:#8a9a84; }
+
+  /* sections */
+  section { padding:110px 0; border-top:1px solid var(--line); }
+  .head { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:end; margin-bottom:56px; }
+  h2 { font-size:clamp(34px, 4.4vw, 56px); line-height:1.06; margin:0; }
+  .head p { color:var(--muted); margin:0; max-width:30em; }
+
+  .services { display:grid; grid-template-columns:1fr 1fr; column-gap:56px; }
+  .svc { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); gap:20px; padding:26px 0; border-top:1px solid var(--line); }
+  .svc h3 { font:400 24px/1.2 var(--serif); margin:0; }
+  .svc p { margin:0; color:var(--muted); font-size:15px; }
+
+  .gallery { display:grid; grid-template-columns:repeat(6, 1fr); gap:14px; }
+  .gallery figure { margin:0; border-radius:16px; overflow:hidden; background:var(--surface); grid-column:span 2; aspect-ratio:4 / 5; }
+  .gallery figure:nth-child(5n+1) { grid-column:span 4; aspect-ratio:auto; }
+  .gallery img { width:100%; height:100%; object-fit:cover; display:block; }
+  .more { margin-top:32px; }
+
+  .steps { display:grid; grid-template-columns:repeat(4, 1fr); }
+  .step { padding:0 28px 0 0; }
+  .step + .step { padding-left:28px; border-left:1px solid var(--line); }
+  .step .n { font:400 italic 46px/1 var(--serif); color:var(--brass); }
+  .step h3 { font:600 17px/1.3 var(--sans); margin:22px 0 8px; }
+  .step p { margin:0; color:var(--muted); font-size:15px; }
+
+  .note { display:grid; grid-template-columns:auto 1fr; gap:40px; align-items:start; max-width:920px; }
+  .note .q { width:56px; height:1px; background:var(--brass); margin-top:24px; }
+  .note blockquote { margin:0; font:400 clamp(26px, 3.2vw, 38px)/1.3 var(--serif); }
+  .note cite { display:block; margin-top:24px; font:500 15px var(--sans); color:var(--muted); font-style:normal; }
+
+  .final { text-align:center; padding:130px 0; }
+  .final h2 { font-size:clamp(40px, 6vw, 76px); max-width:12ch; margin:0 auto 22px; }
+  .final p { color:var(--muted); max-width:34em; margin:0 auto 38px; }
+  .final .ctas { justify-content:center; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .plan .wall, .plan .part { stroke-dasharray:900; stroke-dashoffset:900; animation:draw 1.9s .25s cubic-bezier(.6,.1,.2,1) forwards; }
+    .plan .part { animation-delay:.75s; }
+    .plan .furn, .plan .door, .plan text, .plan .dim { opacity:0; animation:fade .8s 1.7s forwards; }
+  }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes fade { to { opacity:1; } }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns:1fr; gap:48px; padding:56px 0 72px; }
+    .head { grid-template-columns:1fr; gap:16px; margin-bottom:36px; }
+    .services { grid-template-columns:1fr; }
+    .steps { grid-template-columns:1fr 1fr; row-gap:40px; }
+    .step:nth-child(3) { padding-left:0; border-left:0; }
+    section { padding:80px 0; }
+  }
+  @media (max-width: 600px) {
+    .svc { grid-template-columns:1fr; gap:8px; }
+    .steps { grid-template-columns:1fr; }
+    .step, .step + .step { display:grid; grid-template-columns:44px 1fr; column-gap:8px; padding:0 0 22px; border-left:0; }
+    .step + .step { padding-top:22px; border-top:1px solid var(--line); }
+    .step .n { grid-row:span 2; font-size:36px; }
+    .step h3 { margin:4px 0 4px; }
+    .gallery { grid-template-columns:1fr 1fr; gap:10px; }
+    .gallery figure, .gallery figure:nth-child(5n+1) { grid-column:span 1; aspect-ratio:4 / 5; }
+    .gallery figure:nth-child(3n+1) { grid-column:span 2; aspect-ratio:4 / 3; }
+    .note { grid-template-columns:1fr; gap:4px; }
+    .note .q { margin:0 0 24px; }
+    .plan { padding:16px 14px 8px; }
+    .sw { padding:12px 2px 14px; font-size:11px; }
+    .sw span { width:28px; height:28px; }
+    .final { padding:96px 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="mark" href="#top">{{BUSINESS_NAME}}</a>
+    <nav>
+      <a class="text" href="#services">Services</a>
+      <a class="text" href="#process">Process</a>
+      <a class="text work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
+      <a class="pill solid contact" href="{{CONTACT}}">Book a consultation</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Considered interiors for the home you waited for</h1>
+      <p class="lede"><strong>{{BUSINESS_NAME}}</strong> designs complete homes for new flat owners in {{AREAS}}. Layout, materials, furniture and execution, with a clear quote before any work starts.</p>
+      <div class="ctas">
+        <a class="pill solid lg contact" href="{{CONTACT}}">Book a free consultation
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+        <a class="pill lg work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">See our work</a>
+      </div>
+    </div>
+
+    <div class="frame" role="img" aria-label="A sketched 2 BHK floor plan with a palette of oak, terrazzo, linen, brass and sage">
+      <div class="bar"><strong>Your flat, planned</strong><span class="chip"><span class="dot"></span>Draft layout</span></div>
+      <div class="plan">
+        <svg viewBox="0 0 340 234" aria-hidden="true">
+          <rect class="wall" x="10" y="10" width="320" height="200"/>
+          <path class="part" d="M150 10V120M150 150V210M150 120H200M230 120H330M240 10V80M240 104V120M10 130H60M90 130H150"/>
+          <path class="door" d="M150 120a30 30 0 0 1 30 30M60 130a30 30 0 0 0 30 -30M240 80a24 24 0 0 1 24 24"/>
+          <rect class="furn" x="36" y="150" width="80" height="34" rx="6"/>
+          <rect class="furn" x="58" y="196" width="36" height="8" rx="2"/>
+          <circle class="furn" cx="76" cy="44" r="16"/>
+          <rect class="furn" x="168" y="26" width="52" height="64" rx="4"/>
+          <rect class="furn" x="262" y="140" width="52" height="56" rx="4"/>
+          <path class="furn" d="M300 20v50h20V20zM16 16h120v14H16"/>
+          <text x="22" y="94">KITCHEN AND DINING</text>
+          <text x="58" y="178" dx="-6">LIVING</text>
+          <text x="168" y="108">BEDROOM 1</text>
+          <text x="256" y="50">BATH</text>
+          <text x="166" y="192">FOYER</text>
+          <text x="260" y="134">BEDROOM 2</text>
+          <line class="dim" x1="10" y1="224" x2="330" y2="224"/>
+          <path class="dim" d="M10 220v8M330 220v8"/>
+          <text class="d" x="156" y="221">34 FT</text>
+        </svg>
+      </div>
+      <div class="palette">
+        <div class="sw"><span class="oak"></span>Oak</div>
+        <div class="sw"><span class="terrazzo"></span>Terrazzo</div>
+        <div class="sw"><span class="linen"></span>Linen</div>
+        <div class="sw"><span class="brass"></span>Brass</div>
+        <div class="sw"><span class="sage"></span>Sage</div>
+      </div>
+    </div>
+  </div>
+
+  <section id="services">
+    <div class="wrap">
+      <div class="head">
+        <h2>Every room, planned as one home</h2>
+        <p>New flats come bare. We plan the whole home together, so the kitchen, storage, lighting and finishes feel like they belong to each other.</p>
+      </div>
+      <div class="services">
+        <div class="svc"><h3>Full home interiors</h3><p>Layout, ceilings, lighting, furniture and finishes, designed together from the first sketch.</p></div>
+        <div class="svc"><h3>Modular kitchens</h3><p>Storage that fits how you cook, in materials that stand up to daily use.</p></div>
+        <div class="svc"><h3>Wardrobes and storage</h3><p>Built-ins that make the most of every wall in a compact flat.</p></div>
+        <div class="svc"><h3>Living and bedrooms</h3><p>Calm rooms with the right light, texture and colour for your family.</p></div>
+        <div class="svc"><h3>Lighting and ceilings</h3><p>Layered lighting that changes how a room feels from morning to night.</p></div>
+        <div class="svc"><h3>Execution to handover</h3><p>We coordinate the work on site and walk you through the finished home.</p></div>
+      </div>
+    </div>
+  </section>
+
+  {{GALLERY}}
+
+  <section id="process">
+    <div class="wrap">
+      <div class="head">
+        <h2>From first visit to handover</h2>
+        <p>A simple process with no surprises. You know the design and the cost before anything is built.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>Free consultation</h3><p>Tell us about your flat, your family and your budget. We listen first.</p></div>
+        <div class="step"><div class="n">2</div><h3>Layout and materials</h3><p>We plan every room and pick a palette of materials that suits how you live.</p></div>
+        <div class="step"><div class="n">3</div><h3>A clear, itemised quote</h3><p>Every cost written down before work starts, so you decide with confidence.</p></div>
+        <div class="step"><div class="n">4</div><h3>Build and handover</h3><p>We see the work through on site and hand over a home that is ready to live in.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="note">
+        <div class="q" aria-hidden="true"></div>
+        <div>
+          <blockquote>A new flat is a blank page. I design around how your family actually lives, and keep the budget honest from the very first sketch.</blockquote>
+          <cite>{{OWNER}}, {{BUSINESS_NAME}}</cite>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Moving into a new flat?</h2>
+      <p>Book a free consultation. Share a few details and {{OWNER}} will reply on WhatsApp, usually within a few hours.</p>
+      <div class="ctas">
+        <a class="pill solid lg contact" href="{{CONTACT}}">Book a free consultation
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mark">{{BUSINESS_NAME}}</span>
+    <span>Interior design in {{AREAS}}</span>
+    <a class="work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
+  </div>
+</footer>
+<script>
+  // Every call to action leads to the enquiry page, carrying the tracked ?src= along so the lead keeps its source.
+  const query = location.search;
+  document.querySelectorAll("a.contact").forEach((a) => { if (query) a.href = a.getAttribute("href") + query; });
+  document.querySelectorAll("a.work").forEach((a) => { if (!a.getAttribute("href")) a.remove(); });
+</script>
+</body>
+</html>

@@ -333,7 +333,7 @@ def cmd_kit(args, cfg):
     from . import kit
 
     res = kit.build(cfg, _db(cfg), args.out, args.base_url)
-    print(f"Wrote the free outreach kit to {res['out']}/ ({res['projects']} project flyer(s)). Start with {res['out']}/README.md")
+    print(f"Wrote the free outreach kit to {res['out']}/ ({res['projects']} project flyer(s), {res['photos']} gallery photo(s)). Start with {res['out']}/README.md")
     if res["missing"]:
         print("Still to fill in designlead.toml, then run designlead kit again: " + ", ".join(res["missing"]))
 

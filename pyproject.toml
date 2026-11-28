@@ -34,7 +34,7 @@ designlead = "designlead.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-designlead = ["web/*.html", "defaults/*.toml"]
+designlead = ["web/*.html", "web/*.css", "defaults/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

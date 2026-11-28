@@ -1,0 +1,51 @@
+/* Shared by the landing page (landing.html) and the enquiry page (index.html). Inlined at render time. */
+:root {
+  --basalt:#17191a; --surface:#1f2221; --raised:#262a28; --line:#323734;
+  --stone:#ece7df; --muted:#9d988f; --brass:#c8a66a; --sage:#8a9a84;
+  --serif:"Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --sans:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  margin:0; font:16px/1.6 var(--sans); color:var(--stone); background:var(--basalt);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+img, svg { max-width:100%; }
+a { color:inherit; }
+:focus-visible { outline:2px solid var(--brass); outline-offset:3px; border-radius:4px; }
+.wrap { max-width:1160px; margin:0 auto; padding:0 16px; }
+@media (min-width: 700px) { .wrap { padding:0 32px; } }
+
+header { position:sticky; top:0; z-index:10; background:rgba(23,25,26,.84); backdrop-filter:blur(12px);
+         -webkit-backdrop-filter:blur(12px); border-bottom:1px solid rgba(50,55,52,.7); }
+header .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; height:68px; }
+.mark { font:500 22px/1 var(--serif); letter-spacing:.01em; text-decoration:none; white-space:nowrap;
+        overflow:hidden; text-overflow:ellipsis; }
+nav { display:flex; align-items:center; gap:26px; font-size:14px; }
+nav a.text { text-decoration:none; color:var(--muted); transition:color .15s; }
+nav a.text:hover { color:var(--stone); }
+
+.pill { display:inline-flex; align-items:center; gap:10px; padding:11px 18px; border-radius:999px; white-space:nowrap;
+        font:600 14px/1 var(--sans); text-decoration:none; border:1px solid var(--line); background:transparent;
+        transition:background .15s, border-color .15s, color .15s; }
+.pill:hover { border-color:var(--muted); }
+.pill.solid { background:var(--stone); color:var(--basalt); border-color:var(--stone); }
+.pill.solid:hover { background:#fff; border-color:#fff; }
+.pill svg { width:15px; height:15px; flex:none; }
+.pill.lg { padding:16px 26px; font-size:15px; }
+
+h1, h2, h3.serif { font-family:var(--serif); font-weight:400; letter-spacing:-.015em; }
+
+footer { border-top:1px solid var(--line); padding:36px 0 44px; color:var(--muted); font-size:14px; }
+footer .wrap { display:flex; justify-content:space-between; align-items:center; gap:16px 28px; flex-wrap:wrap; }
+footer .mark { color:var(--stone); font-size:19px; }
+footer a { text-decoration:none; }
+footer a:hover { color:var(--stone); }
+
+@media (max-width: 760px) {
+  nav a.text { display:none; }
+  header .wrap { height:60px; }
+  .mark { font-size:19px; }
+}

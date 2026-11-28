@@ -129,6 +129,22 @@ uv run designlead ai-usage                      # what the AI steps cost
 
 To change the areas for one run: `designlead discover --areas "Ulhasnagar,Ambernath"`. Builders whose projects are handing over are the highest-value leads, because one relationship can mean many flats and show flats. Treat `discover` results as leads to verify: check the source link before you call.
 
+## Reaching flat owners (with their consent)
+
+designlead does **not** scrape private people's phone numbers, and won't. It is illegal to harvest and cold-message personal numbers under India's DPDP Act, WhatsApp bans numbers that message strangers, and cold calls convert badly for a high-trust purchase like interiors. These routes get you owners' numbers *because they asked to be contacted*:
+
+| Route | How designlead helps |
+|---|---|
+| **Pay-per-lead platforms** (Justdial, Sulekha, UrbanCompany, NoBroker and similar) sell interior enquiries with the owner's number | `discover --kind partners` finds them with pricing; import what you buy with `import --origin inbound --consent` |
+| **Geo-targeted lead ads** (Meta/Instagram) around projects that are handing over | `discover` tells you which projects to target; import the ad export the same way |
+| **Builder tie-ups**: an interior package in their handover communication, a stall at handover, show flats | `discover` finds the projects; `research` finds the builder's sales contact |
+| **Brokers, channel partners and society managers** who pass on interested buyers for a referral fee | `discover --kind partners`; the partner follow-up sequence reminds you to check in |
+| **Your enquiry page** shared in society groups (with the admin's permission), on Instagram and on Google | `serve`, with `?src=` tags so `stats` shows which source wins |
+
+```bash
+uv run designlead discover --kind partners      # brokers, society managers, movers, lead marketplaces, agencies
+```
+
 ## Free ways to get high-quality leads
 
 Ranked by expected conversion. None of them need ad spend.

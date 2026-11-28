@@ -250,3 +250,32 @@ def test_agent_options_are_lean(monkeypatch, cfg):
     cfg["ai"]["fallback_model"] = "haiku"
     asyncio.run(ai._agent("qualify", "x", cfg))
     assert seen["fallback_model"] is None  # never fall back to the same model
+
+
+def test_discover_never_truncates_reviewed_results(monkeypatch, db, cfg):
+    cfg["ai"]["review"] = False
+    many = [{**GOOD, "project": f"P{i}", "confidence": "low" if i < 3 else "medium"} for i in range(6)]
+    monkeypatch.setattr(ai, "_agent", fake_agent([], {"discover": {"projects": many}}))
+    res = ai.discover(cfg, ["Dombivli"], limit=2, today=TODAY, db=db)
+    assert len(res["kept"]) == 6 and [r["confidence"] for r in res["kept"]][:3] == ["medium"] * 3
+
+
+def test_partners_worker_review_and_storage(monkeypatch, db, cfg):
+    calls = []
+    broker = {"name": "Thane Homes Realty", "type": "broker", "area": "Thane West", "offer": "Buyers at handover",
+              "pricing_model": "commission", "price_note": "1% of interior order", "source_url": "https://dir.example/thane-homes",
+              "contact_phone": "022 4000 0000", "confidence": "medium"}
+    junk = {**broker, "name": "National Directory", "type": "marketplace", "area": "India"}
+    review = {"verdicts": [{"i": 0, "action": "keep", "pitch": "Offer 5% referral on signed projects", "reason": "local broker"},
+                           {"i": 1, "action": "drop", "reason": "no local presence"}], "follow_up": []}
+    monkeypatch.setattr(ai, "_agent", fake_agent(calls, {"partners": {"projects": [], "partners": [broker, junk]},
+                                                         "partners-review": review}))
+    res = ai.find_partners(cfg, ["Thane"], ["Godrej Ascend"], db=db)
+    assert tasks(calls) == ["partners", "partners-review"] and "Godrej Ascend" in calls[0]["prompt"]
+    kept = res["kept"][0]
+    assert kept["project_scope"] == "partner" and "Pitch: Offer 5% referral" in kept["message"]
+    assert "commission (1% of interior order)" in kept["message"]
+    assert res["dropped"][0]["discard_reason"] == "AI review: no local presence"
+    payload = {k: v for k, v in kept.items() if k not in ("confidence", "reviewed", "partner_type")}
+    lead = db.get_lead(ingest(db, cfg, payload, source="ai-partners:broker", origin="outbound")["id"])
+    assert lead["tier"] == "partner" and db.known_partners() == ["Thane Homes Realty"]

@@ -263,6 +263,10 @@ class DB:
                "FROM ai_runs" + (" WHERE at >= ?" if since else "") + " GROUP BY task, model ORDER BY cost DESC")
         return [dict(r) for r in self.conn.execute(sql, (since,) if since else ())]
 
+    def known_partners(self) -> list[str]:
+        rows = self.conn.execute("SELECT notes FROM leads WHERE notes LIKE 'partner: %'")
+        return [r[0][len("partner: "):] for r in rows]
+
     def known_projects(self) -> list[str]:
         """Project names already stored (from discover), so the agent can skip them."""
         rows = self.conn.execute("SELECT notes FROM leads WHERE notes LIKE 'project: %'")

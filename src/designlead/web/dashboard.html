@@ -405,7 +405,10 @@ function leadCard(l) {
 
   const call = safe(l.call_link), wa = safe(l.wa_link), mail = l.email ? "mailto:" + encodeURIComponent(l.email).replace("%40", "@") : null;
   const hasContact = call || wa || mail;
-  const prop = [l.bhk ? `${l.bhk} BHK` : null, l.property_type].filter(Boolean).join(" ");
+  const PARTNER = { broker: "Broker / channel partner", society_manager: "Society manager", mover: "Movers / home loans",
+                   marketplace: "Lead marketplace", agency: "Lead-gen agency" };
+  const ptype = (l.property_type || "").startsWith("partner:") ? PARTNER[l.property_type.slice(8)] || "Partner" : l.property_type;
+  const prop = [l.bhk ? `${l.bhk} BHK` : null, ptype].filter(Boolean).join(" ");
 
   const card = el("article", { class: "lead" });
   const discardBtn = el("button", { class: "btn discard-btn", "aria-label": `Discard ${l.name || "lead"}`, onclick: () => {

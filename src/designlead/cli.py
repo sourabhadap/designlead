@@ -104,6 +104,8 @@ def cmd_discover(args, cfg):
     areas = [a.strip() for a in (args.areas or "").split(",") if a.strip()] or \
         cfg["targeting"].get("priority_areas") or cfg["targeting"]["service_areas"][:3]
     db = _db(cfg)
+    if args.kind == "partners":
+        return _discover_partners(ai, args, cfg, db, areas)
     known = db.known_projects()
     print(f"Searching for projects in {', '.join(areas)} with possession between {args.months_back} months ago "
           f"and {args.months_ahead} months from now ({_models(ai, cfg, 'discover')}; skipping {len(known)} known).")
@@ -131,6 +133,35 @@ def cmd_discover(args, cfg):
             db.discard(r["id"], d["discard_reason"])
     print(f"saved {created} new builder lead(s) and {len(res['dropped']) + len(low)} discarded one(s) "
           "(browse them: designlead discarded). Next: designlead research --missing-contact 5")
+
+
+def _discover_partners(ai, args, cfg, db, areas):
+    """Businesses that meet flat owners first and could refer them to you for a fee or commission."""
+    known = db.known_partners()
+    projects = [p for p in db.known_projects()][:15]
+    print(f"Searching for referral partners in {', '.join(areas)} ({_models(ai, cfg, 'partners')}; skipping {len(known)} known).")
+    print("This uses your own Claude login or API key and takes a few minutes...")
+    res = ai.find_partners(cfg, areas, projects, args.limit, db=db, known=known)
+    found = res["kept"] if args.include_low else [f for f in res["kept"] if f["confidence"] != "low"]
+    low = [f for f in res["kept"] if f not in found]
+    for f in found:
+        print(f"  [{f['confidence']}{', reviewed' if f.get('reviewed') else ''}] {ai.PARTNER_LABEL[f['partner_type']]}: "
+              f"{f['name']} ({f['locality'] or '?'})")
+    for d in res["dropped"]:
+        print(f"  [discarded] {d['name']}: {d['discard_reason']}")
+    if args.dry_run:
+        print(f"{len(found)} kept, {len(res['dropped'])} discarded. Run without --dry-run to save them.")
+        return
+    created = 0
+    skip = ("confidence", "reviewed", "partner_type", "discard_reason")
+    for f in found:
+        created += ingest(db, cfg, {k: v for k, v in f.items() if k not in skip},
+                          source=f"ai-partners:{f['partner_type']}", origin="outbound")["created"]
+    for d in res["dropped"] + [{**x, "discard_reason": "low confidence"} for x in low]:
+        r = ingest(db, cfg, {k: v for k, v in d.items() if k not in skip}, source="ai-partners:rejected", origin="outbound")
+        if r["created"]:
+            db.discard(r["id"], d["discard_reason"])
+    print(f"saved {created} partner(s) (dashboard: Partners filter) and {len(res['dropped']) + len(low)} discarded.")
 
 
 def cmd_score(args, cfg):
@@ -386,7 +417,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_osm)
 
-    s = sub.add_parser("discover", help="AI web search for projects handed over recently or soon in your areas")
+    s = sub.add_parser("discover", help="AI web search: projects handing over in your areas, or partners who can refer flat owners")
+    s.add_argument("--kind", choices=["projects", "partners"], default="projects",
+                   help="projects: handovers in your area (default); partners: brokers, society managers, movers, "
+                        "lead marketplaces and agencies that can refer flat owners for a fee")
     s.add_argument("--areas", help="comma-separated, e.g. 'Kalyan,Dombivli,Thane' (default: priority_areas)")
     s.add_argument("--months-back", type=int, default=9, help="possession up to this many months ago (default 9)")
     s.add_argument("--months-ahead", type=int, default=6, help="possession up to this many months ahead (default 6)")

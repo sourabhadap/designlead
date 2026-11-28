@@ -18,6 +18,17 @@ from ..phone import wa_link
 MAX_BODY = 20_000
 
 
+def render_enquiry_page(cfg: dict, mode: str = "server") -> str:
+    """The enquiry page. mode="whatsapp" needs no server: submissions open WhatsApp to the studio."""
+    b = cfg["business"]
+    page = resources.files("designlead").joinpath("web/index.html").read_text(encoding="utf-8")
+    html_safe = lambda v: str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")  # noqa: E731
+    for key, value in {"BUSINESS_NAME": html_safe(b["name"]), "OWNER": html_safe(b["owner"]), "CITY": html_safe(b["city"]),
+                       "MODE": mode, "WHATSAPP": "".join(c for c in str(b["whatsapp"]) if c.isdigit())}.items():
+        page = page.replace("{{" + key + "}}", value)
+    return page
+
+
 class Server(ThreadingHTTPServer):
     # On Windows SO_REUSEADDR lets a second program silently bind the same port; keep it POSIX-only.
     allow_reuse_address = sys.platform != "win32"
@@ -29,8 +40,7 @@ def make_server(cfg: dict) -> ThreadingHTTPServer:
     limit = int(cfg["server"]["rate_limit_per_hour"])
     origin = cfg["server"]["allowed_origin"]
     trust_proxy = bool(cfg["server"]["trust_proxy"])
-    page = resources.files("designlead").joinpath("web/index.html").read_text(encoding="utf-8")
-    page = page.replace("{{BUSINESS_NAME}}", cfg["business"]["name"]).replace("{{OWNER}}", cfg["business"]["owner"])
+    page = render_enquiry_page(cfg, mode="server")
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "designlead"

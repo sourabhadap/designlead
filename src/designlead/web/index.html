@@ -35,7 +35,7 @@
     <label>Mobile number (WhatsApp) <input name="phone" required inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx"></label>
     <div class="row">
       <label>Area / locality <input name="locality" required placeholder="e.g. Dombivli East"></label>
-      <label>City <input name="city" value="Mumbai"></label>
+      <label>City <input name="city" value="{{CITY}}"></label>
     </div>
     <div class="row">
       <label>Property
@@ -89,26 +89,54 @@
   </form>
 </main>
 <script>
-  // If you host this page somewhere else (e.g. GitHub Pages), set this to your server's URL.
+  // MODE "server": POST to designlead serve. MODE "whatsapp": no server at all; the enquiry opens in
+  // WhatsApp addressed to the studio, and the owner taps send (free hosting, e.g. GitHub Pages).
+  const MODE = window.DESIGNLEAD_MODE || "{{MODE}}";
+  const STUDIO_WA = "{{WHATSAPP}}";
   const API = window.DESIGNLEAD_API || "/lead";
   const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  const src = (new URLSearchParams(location.search).get("src") || "web-form").slice(0, 60);
+  const label = (name) => { const o = f[name].options; return o ? o[f[name].selectedIndex].text : f[name].value; };
+
+  function whatsappText(d) {
+    const lines = [
+      "Hi, I'd like a free interior consultation.",
+      "Name: " + d.name, "Phone: " + d.phone, "Area: " + d.locality + (d.city ? ", " + d.city : ""),
+      "Property: " + label("property_type") + (d.bhk ? ", " + d.bhk + " BHK" : ""),
+      "Scope: " + label("project_scope"), "Budget: " + label("budget"), "Start: " + label("timeline"),
+    ];
+    if (d.message) lines.push("Note: " + d.message.slice(0, 300));
+    lines.push("Ref: " + src);
+    return lines.join("\n");
+  }
+
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
-    go.disabled = true; msg.className = ""; msg.textContent = "Sending...";
     const data = Object.fromEntries(new FormData(f).entries());
     data.consent = f.consent.checked ? "1" : "";
-    data.source = new URLSearchParams(location.search).get("src") || "web-form";
+    data.source = src;
+    if (data.website) return;  // honeypot
+    if (MODE === "whatsapp") {
+      location.href = "https://wa.me/" + STUDIO_WA + "?text=" + encodeURIComponent(whatsappText(data));
+      msg.textContent = "Opening WhatsApp. Tap send to reach us.";
+      return;
+    }
+    go.disabled = true; msg.className = ""; msg.textContent = "Sending...";
     try {
       const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Something went wrong");
       msg.textContent = "Thank you! We will contact you shortly.";
-      if (j.whatsapp) msg.insertAdjacentHTML("beforeend", '<br><a class="wa" href="' + j.whatsapp + '">Chat with us on WhatsApp now</a>');
+      if (j.whatsapp) {
+        const a = document.createElement("a"); a.className = "wa"; a.href = j.whatsapp; a.textContent = "Chat with us on WhatsApp now";
+        msg.append(document.createElement("br"), a);
+      }
       f.reset();
     } catch (err) {
       msg.className = "err"; msg.textContent = err.message;
     } finally { go.disabled = false; }
   });
+  if (MODE === "whatsapp") go.textContent = "Send on WhatsApp";
 </script>
 </body>
 </html>

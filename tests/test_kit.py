@@ -1,0 +1,37 @@
+from designlead import kit
+from designlead.capture.server import render_enquiry_page
+from designlead.ingest import ingest
+
+
+def test_whatsapp_page_has_no_placeholders_and_is_escaped(cfg):
+    cfg["business"]["name"] = 'Asha <b>"Studio"</b>'
+    page = render_enquiry_page(cfg, mode="whatsapp")
+    assert "{{" not in page and 'const MODE = window.DESIGNLEAD_MODE || "whatsapp"' in page
+    assert "<b>" not in page and "&lt;b&gt;" in page
+    assert '"919800000000"' in page
+
+
+def test_kit_builds_files_with_tracked_links(tmp_path, db, cfg):
+    ingest(db, cfg, {"name": "Runwal: Runwal Garden City", "locality": "Dombivli East", "project_scope": "builder",
+                     "timeline": -5, "notes": "project: Runwal Garden City"}, source="ai", origin="outbound")
+    res = kit.build(cfg, db, tmp_path / "kit", "https://studio.example")
+    assert res["projects"] == 1
+    flyers = (tmp_path / "kit" / "flyers.html").read_text()
+    assert "New home in Runwal Garden City?" in flyers and "src=flyer-runwal-garden-city" in flyers
+    links = (tmp_path / "kit" / "links.md").read_text()
+    assert "https://studio.example/?src=group-runwal-garden-city" in links and "?src=google" in links
+    assert (tmp_path / "kit" / "site" / "index.html").exists()
+    assert "name" in res["missing"]  # still the placeholder studio name
+
+
+def test_parse_whatsapp_and_add_as_consented_inbound(db, cfg):
+    text = ("Hi, I'd like a free interior consultation.\nName: Meera Shah\nPhone: 98765 43210\n"
+            "Area: Dombivli East, Thane\nProperty: Flat / apartment, 2 BHK\nScope: Full interior\n"
+            "Budget: 5 - 10 lakh\nStart: 1 - 3 months\nRef: flyer-runwal-garden-city")
+    p = kit.parse_whatsapp(text)
+    assert p["name"] == "Meera Shah" and p["locality"] == "Dombivli East" and p["city"] == "Thane"
+    assert p["property_type"] == "apartment" and p["bhk"] == "2 BHK" and p["project_scope"] == "full"
+    assert p["source"] == "flyer-runwal-garden-city"
+    src = p.pop("source")
+    lead = db.get_lead(ingest(db, cfg, p, source=src, origin="inbound", consent=True)["id"])
+    assert lead["consent"] == 1 and lead["budget_lakh"] == 7.5 and lead["bhk"] == 2 and lead["tier"] == "hot"

@@ -329,6 +329,33 @@ def cmd_stage(args, cfg):
     print(f"lead {args.lead_id} -> {args.stage}" + (f" ({cancelled} automated follow-ups cancelled)" if cancelled else ""))
 
 
+def cmd_kit(args, cfg):
+    from . import kit
+
+    res = kit.build(cfg, _db(cfg), args.out, args.base_url)
+    print(f"Wrote the free outreach kit to {res['out']}/ ({res['projects']} project flyer(s)). Start with {res['out']}/README.md")
+    if res["missing"]:
+        print("Still to fill in designlead.toml, then run designlead kit again: " + ", ".join(res["missing"]))
+
+
+def cmd_add(args, cfg):
+    """Log an enquiry that reached you (WhatsApp, a call, a walk-in)."""
+    from . import kit
+
+    payload = kit.parse_whatsapp(args.whatsapp) if args.whatsapp else {}
+    for k in ("name", "phone", "locality", "message"):
+        if getattr(args, k):
+            payload[k] = getattr(args, k)
+    source = args.source or payload.pop("source", None) or ("whatsapp" if args.whatsapp else "manual")
+    consent = bool(args.whatsapp) or args.consent  # they messaged you themselves
+    try:
+        res = ingest(_db(cfg), cfg, payload, source=source, origin="inbound", consent=consent)
+    except LeadError as e:
+        sys.exit(f"could not add: {e}")
+    verb = "added" if res["created"] else "merged into existing lead"
+    print(f"{verb} #{res['id']} ({res['tier']}, score {res['score']}, source {source}); {res['tasks']} follow-up(s) scheduled")
+
+
 def cmd_discard(args, cfg):
     db = _db(cfg)
     for lid in args.lead_ids:
@@ -478,6 +505,21 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("stop", help="record an opt-out (someone replied STOP)")
     s.add_argument("phone")
     s.set_defaults(fn=cmd_stop)
+
+    s = sub.add_parser("kit", help="free outreach kit: hosted enquiry page, tracked links, QR flyers, messages")
+    s.add_argument("--out", default="kit", help="folder to write (default ./kit)")
+    s.add_argument("--base-url", help="where you host kit/site/index.html (or set [kit] base_url)")
+    s.set_defaults(fn=cmd_kit)
+
+    s = sub.add_parser("add", help="log an enquiry that reached you, e.g. paste a WhatsApp message")
+    s.add_argument("--whatsapp", metavar="TEXT", help="paste the message the kit's page sent you")
+    s.add_argument("--name")
+    s.add_argument("--phone")
+    s.add_argument("--locality")
+    s.add_argument("--message")
+    s.add_argument("--source", help="where it came from, e.g. ref-mehta or flyer-runwal")
+    s.add_argument("--consent", action="store_true", help="they asked to be contacted (implied with --whatsapp)")
+    s.set_defaults(fn=cmd_add)
 
     s = sub.add_parser("discard", help="hide leads that aren't a fit (they stay browsable and can be restored)")
     s.add_argument("lead_ids", type=int, nargs="+")

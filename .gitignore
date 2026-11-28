@@ -12,6 +12,7 @@ build/
 designlead.toml
 .env
 exports/
+kit/
 
 # OS / editor
 .DS_Store

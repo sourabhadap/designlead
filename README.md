@@ -129,6 +129,20 @@ uv run designlead ai-usage                      # what the AI steps cost
 
 To change the areas for one run: `designlead discover --areas "Ulhasnagar,Ambernath"`. Builders whose projects are handing over are the highest-value leads, because one relationship can mean many flats and show flats. Treat `discover` results as leads to verify: check the source link before you call.
 
+## The free outreach kit
+
+No budget? `designlead kit` writes a `kit/` folder with everything to bring owners to you for free:
+
+- `site/index.html`: your enquiry page, which needs **no server**. Host it free (drag the `site` folder onto Netlify Drop, or use GitHub Pages). When an owner submits it, WhatsApp opens with their details addressed to your business number; they tap send.
+- `flyers.html`: a printable A4 QR flyer for each handover project `discover` found.
+- `links.md`: a tracked link for each channel (Google, Instagram, Justdial, each building's resident group, each past client), so `stats` shows what works.
+- `messages.md`: ready-to-post replies for resident groups, referral asks for past clients, captions, and Google Business Profile / directory copy.
+
+```bash
+uv run designlead kit                       # fill [business] in designlead.toml first
+uv run designlead add --whatsapp "<paste>"  # an owner messaged you: log it in one step
+```
+
 ## Reaching flat owners (with their consent)
 
 designlead does **not** scrape private people's phone numbers, and won't. It is illegal to harvest and cold-message personal numbers under India's DPDP Act, WhatsApp bans numbers that message strangers, and cold calls convert badly for a high-trust purchase like interiors. These routes get you owners' numbers *because they asked to be contacted*:

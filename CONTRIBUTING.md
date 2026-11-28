@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. A few ground rules keep this project useful and safe.
+Thanks for helping. A few ground rules keep this project useful and safe. [AGENTS.md](AGENTS.md) has the project layout, conventions and hard rules (for people and AI coding agents alike); please read it first.
 
 ## Setup
 

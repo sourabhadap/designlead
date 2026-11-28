@@ -18,6 +18,7 @@ from __future__ import annotations
 import html
 import re
 import shutil
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -386,7 +387,8 @@ def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = Non
 def netlify_command(site_dir: str | Path, site: str = "", draft: bool = False, message: str = "") -> list[str] | None:
     """The Netlify CLI call that uploads site_dir: live (--prod) by default, or a draft preview URL.
     None when the CLI is not installed (npm install -g netlify-cli)."""
-    exe = shutil.which("netlify")
+    # On Windows npm installs netlify.cmd (plus a bash script and a .ps1 that can't be launched directly): use the .cmd.
+    exe = (shutil.which("netlify.cmd") if sys.platform == "win32" else None) or shutil.which("netlify")
     if not exe:
         return None
     cmd = [exe, "deploy", "--dir", str(site_dir)]

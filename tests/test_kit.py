@@ -106,3 +106,10 @@ def test_netlify_command(monkeypatch):
     live = kit.netlify_command("kit/site", "designsbyshriya", message="new photos")
     assert live == ["/usr/bin/netlify", "deploy", "--dir", "kit/site", "--prod", "--site", "designsbyshriya", "--message", "new photos"]
     assert "--prod" not in kit.netlify_command("kit/site", draft=True)
+
+
+def test_netlify_command_prefers_cmd_on_windows(monkeypatch):
+    monkeypatch.setattr(kit.sys, "platform", "win32")
+    found = {"netlify.cmd": r"C:\\npm\\netlify.cmd", "netlify": r"C:\\npm\\netlify"}
+    monkeypatch.setattr(kit.shutil, "which", lambda name: found.get(name))
+    assert kit.netlify_command("kit/site")[0].endswith("netlify.cmd")

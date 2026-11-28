@@ -21,3 +21,7 @@ kit/
 
 # your own project photos for the kit gallery
 photos/
+videos/
+
+# personal Claude Code settings
+.claude/settings.local.json

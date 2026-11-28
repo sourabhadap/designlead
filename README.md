@@ -49,21 +49,24 @@ Leads that you cannot contact yet are capped below "hot" and flagged, so you nev
 
 designlead uses [uv](https://docs.astral.sh/uv/) to manage Python and dependencies. You don't need Python installed first: uv downloads the version in `.python-version` (3.15). Any Python 3.11+ works.
 
-**Windows (PowerShell)**
+**Windows (PowerShell, including Windows Terminal; no WSL needed)**
 
 ```powershell
-git clone https://github.com/sourabhadap/designlead; cd designlead
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+git clone https://github.com/sourabhadap/designlead
+cd designlead
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Deploy
 ```
 
 **macOS / Linux**
 
 ```bash
 git clone https://github.com/sourabhadap/designlead && cd designlead
-sh scripts/setup.sh
+sh scripts/setup.sh --deploy
 ```
 
-The script installs uv if it's missing, runs `uv sync`, and runs `designlead init` (which creates `designlead.toml` and the database; edit it). No Git? Download the ZIP from GitHub and run the same script inside the folder.
+The script installs uv if it's missing, runs `uv sync`, and runs `designlead init` (which creates `designlead.toml` and the database; edit it). `--deploy` / `-Deploy` also installs the Netlify CLI for publishing your website (needs Node.js), and `--ai` / `-AI` adds the Claude features. No Git? Download the ZIP from GitHub and run the same script inside the folder.
+
+**Guides:** [Setup](docs/setup.md) (Windows, macOS, Linux, troubleshooting) · [Your website](docs/website.md) (photos, videos, reviews, themes, preview) · [Deploy](docs/deploy.md) (Netlify, one-command updates, custom domain). Working with an AI coding agent? Start it on [AGENTS.md](AGENTS.md).
 
 Already have uv? It's just:
 
@@ -72,7 +75,7 @@ uv sync
 uv run designlead init
 ```
 
-Every command below runs the same on Windows, macOS and Linux. Prefix it with `uv run` (as shown), or activate the environment once (`.venv\Scripts\activate` on Windows, `source .venv/bin/activate` elsewhere) and drop the prefix.
+Every command below runs the same on Windows (PowerShell), macOS and Linux. Prefix it with `uv run` (as shown), or activate the environment once (`.venv\Scripts\activate` on Windows, `source .venv/bin/activate` elsewhere) and drop the prefix.
 
 Try it with the bundled fake data:
 
@@ -147,10 +150,13 @@ uv run designlead add --whatsapp "<paste>"  # an owner messaged you: log it in o
 **Putting changes live.** The first time, drag `kit/site` onto Netlify Drop (or let the CLI create the site). After that, one command rebuilds and deploys:
 
 ```bash
-npm install -g netlify-cli && netlify login   # once
-uv run designlead publish --draft             # optional: a private preview link
-uv run designlead publish                     # rebuild kit/site and put it live
+npm install -g netlify-cli        # once (or the setup script with --deploy / -Deploy)
+netlify login                     # once
+uv run designlead publish --draft # optional: a private preview link
+uv run designlead publish         # rebuild kit/site and put it live
 ```
+
+Step by step, including Windows notes and custom domains: [docs/deploy.md](docs/deploy.md).
 
 Set `[kit] netlify_site` (your Netlify site name) so it never asks which site to use. `publish` refuses to run while the site still shows placeholder business details, and always builds without `--placeholders`.
 
@@ -180,7 +186,7 @@ Ranked by expected conversion. None of them need ad spend.
 4. **New local businesses.** `designlead osm --role client` lists clinics, cafes, salons, offices and gyms with published contact details. Coverage in India is patchy, so expect gaps.
 5. **Society and community networks.** Where you are a member and the rules allow it, share your page. Log those enquiries with the same form or CSV import.
 
-Zero-cost hosting for the enquiry page: run `designlead serve` on your own computer behind a free tunnel (Cloudflare Tunnel), or host `src/designlead/web/index.html` free on GitHub Pages and set `window.DESIGNLEAD_API` to your server. A Google Form plus `designlead import --origin inbound --consent` needs no server at all.
+Zero-cost hosting for the enquiry page: `designlead kit` builds a static site that sends enquiries over WhatsApp, so it needs no server; host it free on Netlify ([docs/deploy.md](docs/deploy.md)). If you'd rather collect enquiries straight into the database, run `designlead serve` on your own computer behind a free tunnel (Cloudflare Tunnel). A Google Form plus `designlead import --origin inbound --consent` also needs no server at all.
 
 ## Using Claude agents without a budget
 

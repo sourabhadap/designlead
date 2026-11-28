@@ -23,6 +23,10 @@
   .hp { position:absolute; left:-9999px; }
   #msg { margin:12px 0 0; font-size:14px; }
   #msg.err { color:#b42318; }
+  .privacy { margin-top:18px; font-size:13px; color:var(--muted); }
+  .privacy summary { cursor:pointer; color:var(--ink); font-weight:600; padding:4px 0; }
+  .privacy ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
+  .consent a, .privacy a { color:var(--brand); }
   a.wa { display:inline-block; margin-top:10px; padding:10px 14px; background:#25d366; color:#063; border-radius:8px; text-decoration:none; font-weight:600; }
 </style>
 </head>
@@ -83,10 +87,21 @@
     <label>Anything else we should know? <textarea name="message"></textarea></label>
     <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="consent"><input type="checkbox" name="consent" value="1" required>
-      <span>I agree that {{BUSINESS_NAME}} may contact me on WhatsApp, phone or email about this enquiry. I can reply STOP at any time.</span></label>
+      <span>I agree that {{BUSINESS_NAME}} may contact me on WhatsApp, phone or email about this enquiry. I can reply STOP at any time. <a href="#privacy" id="pl">Privacy note</a></span></label>
     <button id="go" type="submit">Get my free consultation</button>
     <p id="msg" role="status"></p>
   </form>
+  <details class="privacy" id="privacy">
+    <summary>Privacy note</summary>
+    <ul>
+      <li><strong>What we collect:</strong> only the details you enter in this form.</li>
+      <li><strong>Why:</strong> to reply to your enquiry and to plan and quote your interiors. Nothing else.</li>
+      <li><strong>Who sees them:</strong> only {{BUSINESS_NAME}}. We never sell or share your details.</li>
+      <li><strong>How long:</strong> while we discuss or work on your project. If you don't go ahead, we delete them.</li>
+      <li><strong>Your choice:</strong> reply STOP to stop messages at any time. To see, correct or delete your details, message {{OWNER}} on WhatsApp at +{{WHATSAPP}}.</li>
+      <li>If you send your enquiry on WhatsApp, WhatsApp's own privacy policy also applies to that message.</li>
+    </ul>
+  </details>
 </main>
 <script>
   // MODE "server": POST to designlead serve. MODE "whatsapp": no server at all; the enquiry opens in
@@ -136,6 +151,7 @@
       msg.className = "err"; msg.textContent = err.message;
     } finally { go.disabled = false; }
   });
+  document.getElementById("pl").addEventListener("click", () => { document.getElementById("privacy").open = true; });
   if (MODE === "whatsapp") go.textContent = "Send on WhatsApp";
 </script>
 </body>

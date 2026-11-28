@@ -9,6 +9,7 @@ def test_whatsapp_page_has_no_placeholders_and_is_escaped(cfg):
     assert "{{" not in page and 'const MODE = window.DESIGNLEAD_MODE || "whatsapp"' in page
     assert "<b>" not in page and "&lt;b&gt;" in page
     assert '"919800000000"' in page
+    assert 'id="privacy"' in page and "on WhatsApp at +919800000000" in page and "never sell or share" in page
 
 
 def test_kit_builds_files_with_tracked_links(tmp_path, db, cfg):

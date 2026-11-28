@@ -179,3 +179,20 @@ call_followup = "Second call to {name} ({phone}). Reference the email you sent."
 email_intro = "Email {name}: short intro from {owner} at {business}, link {portfolio_url}, ask for a 15-minute call."
 partner_intro = "Call {name} ({phone}). Pitch a referral tie-up: you handle their clients' interiors, they get a referral fee."
 partner_checkin = "Check in with {name}: any clients who need interiors this month?"
+
+# ---- Website (designlead kit) ------------------------------------------------------------------
+# [kit]
+# base_url = "https://your-site.netlify.app"   # where the site folder is hosted
+# photos_dir = "photos"                         # your own finished-project photos (jpg, png, webp)
+# videos_dir = "videos"                         # your own walkthrough clips (mp4, webm); keep each under ~20 MB
+# youtube = ["https://youtu.be/XXXXXXXXXXX"]    # or { url = "...", title = "3 BHK, Palava" }
+# reviews_url = "https://g.page/r/..."          # your Google reviews page, for the "Read all reviews" button
+#
+# Reviews: only real ones, copied word for word from a client (ask their permission to show their name).
+# [[kit.review]]
+# name = "Client name"
+# area = "Palava"
+# project = "2 BHK, full interior"
+# rating = 5
+# source = "Google"
+# text = "What the client actually wrote."

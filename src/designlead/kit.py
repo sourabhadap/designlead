@@ -1,10 +1,10 @@
 """The free outreach kit: everything needed to bring flat owners to you without spending money.
 
 `designlead kit` writes a folder with:
-  site/             the studio website, no server needed: host it free (Netlify Drop, GitHub Pages)
+  site/             the studio website (light and dark themes), no server needed: host it free (Netlify Drop)
     index.html      landing page; every button leads to contact.html and keeps the ?src= tracking
     contact.html    the enquiry form in WhatsApp mode
-    img/            your own project photos, copied from [kit] photos_dir (default: photos/)
+    img/, videos/   your own photos and clips, from [kit] photos_dir / videos_dir (default photos/, videos/)
   links.md          one tracked link per channel and per project, so `stats` shows what actually works
   flyers.html       a printable A4 QR flyer for each handover project (print to PDF from the browser)
   messages.md       ready-to-post texts: resident-group replies, referral asks, captions, listing copy
@@ -17,10 +17,9 @@ from __future__ import annotations
 
 import html
 import re
+import shutil
 from pathlib import Path
 from urllib.parse import quote
-
-import shutil
 
 from .capture.server import render_enquiry_page, render_landing_page
 from .db import DB
@@ -203,9 +202,16 @@ The `site` folder is your studio website and needs no server: `index.html` is th
 leads to `contact.html`, the enquiry form. When an owner submits it, WhatsApp opens with their details addressed
 to you; they tap send and you have their number.
 
-Photos: put 4 to 12 of your own finished-project photos in a `photos/` folder next to `designlead.toml`
-(or set `[kit] photos_dir`) and run `designlead kit` again; they appear as a gallery on the landing page.
-Use only photos of your own work.
+Make it yours (each section appears only once it has content):
+- **Photos**: 4 to 12 of your own finished-project photos in a `photos/` folder next to `designlead.toml`.
+- **Videos**: walkthrough clips (mp4) in a `videos/` folder, or YouTube links under `[kit] youtube`.
+- **Reviews**: real client reviews, word for word and with their permission, under `[[kit.review]]`.
+Use only your own work and real reviews; made-up ones break consumer law and lose trust fast.
+
+To see where everything will go, run `designlead kit --placeholders` and open `site/index.html`. That
+build shows labelled empty slots and must not be uploaded: run `designlead kit` again before you deploy.
+
+The site follows each visitor's light or dark setting, and the moon/sun button switches it.
 
 Free hosting, pick one:
 - **Netlify Drop**: open app.netlify.com/drop and drag the whole `site` folder onto the page. You get a link instantly.
@@ -240,30 +246,106 @@ They land in the dashboard as an inbound lead with consent, scored and with foll
 
 
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+VIDEO_TYPES = {".mp4", ".webm", ".m4v"}
+_YT = re.compile(r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/))([A-Za-z0-9_-]{11})")
+_PLAY = ('<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="none" stroke="currentColor"/>'
+         '<path d="M18 15v14l11-7z" fill="currentColor"/></svg>')
 
 
-def _photos(cfg: dict, site: Path) -> str:
-    """Copy the studio's own project photos into site/img and return the gallery section (empty without photos)."""
-    folder = Path(cfg.get("kit", {}).get("photos_dir") or "photos")
-    files = sorted(p for p in folder.glob("*") if p.is_file() and p.suffix.lower() in PHOTO_TYPES) if folder.is_dir() else []
+def _section(sid: str, title: str, lede: str, body: str) -> str:
+    return (f'<section id="{sid}"><div class="wrap"><div class="head"><h2>{title}</h2><p>{lede}</p></div>'
+            f'{body}</div></section>')
+
+
+def _copy_media(folder: Path, types: set[str], dest: Path, prefix: str, limit: int) -> list[str]:
+    """Copy your own files into the site under neutral names; returns the published names."""
+    files = sorted(p for p in folder.glob("*") if p.is_file() and p.suffix.lower() in types)[:limit] if folder.is_dir() else []
+    if dest.exists():
+        shutil.rmtree(dest)
     if not files:
-        return ""
-    img = site / "img"
-    if img.exists():
-        shutil.rmtree(img)
-    img.mkdir(parents=True)
+        return []
+    dest.mkdir(parents=True)
+    names = []
+    for i, p in enumerate(files, 1):
+        names.append(f"{prefix}-{i:02d}{p.suffix.lower()}")
+        shutil.copyfile(p, dest / names[-1])
+    return names
+
+
+def _photos(cfg: dict, site: Path, placeholders: bool = False) -> str:
+    """Gallery from the studio's own project photos ([kit] photos_dir, default photos/). Empty without photos."""
+    names = _copy_media(Path(cfg.get("kit", {}).get("photos_dir") or "photos"), PHOTO_TYPES, site / "img", "work", 12)
     alt = html.escape(f"Interior by {cfg['business']['name']}")
-    figures = []
-    for i, p in enumerate(files[:12], 1):
-        name = f"work-{i:02d}{p.suffix.lower()}"
-        shutil.copyfile(p, img / name)
-        figures.append(f'<figure><img src="img/{name}" alt="{alt}" loading="lazy"></figure>')
-    return ('<section id="work"><div class="wrap"><div class="head"><h2>Recent homes</h2>'
-            '<p>A few spaces we have designed and delivered.</p></div>'
-            f'<div class="gallery">{"".join(figures)}</div></div></section>')
+    figures = "".join(f'<figure><img src="img/{n}" alt="{alt}" loading="lazy"></figure>' for n in names)
+    if not names and placeholders:
+        figures = ('<figure class="ph"><div class="ph-box"><span>Photo of your finished work</span>'
+                   '<small>Add 4 to 12 photos to photos/</small></div></figure>') * 5
+    if not figures:
+        return ""
+    return _section("work", "Recent homes", "A few spaces we have designed and delivered.", f'<div class="gallery">{figures}</div>')
 
 
-def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = None) -> dict:
+def youtube_id(url: str) -> str | None:
+    m = _YT.search(str(url or ""))
+    return m.group(1) if m else None
+
+
+def _videos(cfg: dict, site: Path, placeholders: bool) -> str:
+    """Walkthrough videos: your own files ([kit] videos_dir, default videos/) and YouTube links ([kit] youtube)."""
+    k = cfg.get("kit", {})
+    items = []
+    for n in _copy_media(Path(k.get("videos_dir") or "videos"), VIDEO_TYPES, site / "videos", "home", 6):
+        items.append(f'<figure class="vid"><video src="videos/{n}#t=0.1" controls preload="metadata" playsinline></video></figure>')
+    for entry in k.get("youtube") or []:
+        url, title = (entry.get("url"), entry.get("title")) if isinstance(entry, dict) else (entry, "")
+        vid = youtube_id(url)
+        if not vid:
+            continue
+        cap = f"<figcaption>{html.escape(str(title))}</figcaption>" if title else ""
+        items.append(f'<figure class="vid"><iframe src="https://www.youtube-nocookie.com/embed/{vid}" loading="lazy" '
+                     f'title="{html.escape(str(title) or "Home walkthrough")}" allow="encrypted-media; picture-in-picture; fullscreen" '
+                     f'allowfullscreen></iframe>{cap}</figure>')
+    if not items and placeholders:
+        items = [f'<figure class="vid ph"><div class="ph-box">{_PLAY}<span>Client home walkthrough</span>'
+                 '<small>Add .mp4 files to videos/ or YouTube links under [kit] youtube</small></div></figure>'] * 3
+    if not items:
+        return ""
+    return _section("videos", "Walk through our homes", "Short films of finished spaces, shot at handover.",
+                    f'<div class="videos">{"".join(items[:6])}</div>')
+
+
+def _reviews(cfg: dict, placeholders: bool) -> str:
+    """Reviews from real clients only, entered under [[kit.review]] in designlead.toml."""
+    k = cfg.get("kit", {})
+    cards = []
+    for r in k.get("review") or []:
+        text, name = str(r.get("text") or "").strip(), str(r.get("name") or "").strip()
+        if not text or not name:
+            continue
+        rating = r.get("rating")
+        stars = ""
+        if isinstance(rating, int) and 1 <= rating <= 5:
+            stars = f'<div class="stars" aria-label="{rating} out of 5">{"&#9733;" * rating}</div>'
+        meta = ", ".join(html.escape(str(r[x])) for x in ("area", "project") if r.get(x))
+        via = f" (on {html.escape(str(r['source']))})" if r.get("source") else ""
+        cards.append(f'<figure class="review">{stars}<blockquote>{html.escape(text[:600])}</blockquote>'
+                     f'<figcaption><strong>{html.escape(name)}</strong>{meta}{via}</figcaption></figure>')
+    if not cards and placeholders:
+        cards = ['<figure class="review ph"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>'
+                 '<blockquote>A real review from one of your clients goes here, in their own words.</blockquote>'
+                 '<figcaption><strong>Client name</strong>Area, project<br>'
+                 '<small>Add it under [[kit.review]] in designlead.toml</small></figcaption></figure>'] * 3
+    if not cards:
+        return ""
+    more = ""
+    url = str(k.get("reviews_url") or "")
+    if url.lower().startswith(("https://", "http://")):
+        more = f'<div class="all"><a class="pill" href="{html.escape(url)}" target="_blank" rel="noopener">Read all reviews</a></div>'
+    return _section("reviews", "What our clients say", "Families we have designed for, in their own words.",
+                    f'<div class="reviews">{"".join(cards)}</div>{more}')
+
+
+def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = None, placeholders: bool = False) -> dict:
     out = Path(out)
     (out / "site").mkdir(parents=True, exist_ok=True)
     b = cfg["business"]
@@ -274,14 +356,19 @@ def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = Non
         missing.append("[kit] base_url (after you host site/index.html)")
     items = projects(db)
     site = out / "site"
-    gallery = _photos(cfg, site)
-    (site / "index.html").write_text(render_landing_page(cfg, contact="contact.html", gallery=gallery), encoding="utf-8")
+    sections = {"GALLERY": _photos(cfg, site, placeholders), "VIDEOS": _videos(cfg, site, placeholders), "REVIEWS": _reviews(cfg, placeholders)}
+    if placeholders:
+        sections["PREVIEW_BANNER"] = ('<div class="preview-banner">Preview with placeholders. Do not upload this build: '
+                                     'run designlead kit without --placeholders first.</div>')
+    (site / "index.html").write_text(render_landing_page(cfg, contact="contact.html", sections=sections), encoding="utf-8")
     (site / "contact.html").write_text(render_enquiry_page(cfg, mode="whatsapp", home="index.html"), encoding="utf-8")
     (out / "flyers.html").write_text(_flyers(cfg, base, items), encoding="utf-8")
     (out / "links.md").write_text(_links(cfg, base, items), encoding="utf-8")
     (out / "messages.md").write_text(_messages(cfg, base, items), encoding="utf-8")
     (out / "README.md").write_text(_readme(cfg, base, missing), encoding="utf-8")
-    return {"out": str(out), "projects": len(items), "missing": missing, "base": base, "photos": gallery.count("<figure>")}
+    return {"out": str(out), "projects": len(items), "missing": missing, "base": base, "photos": sections["GALLERY"].count("<img"),
+            "videos": sections["VIDEOS"].count('class="vid"') if not placeholders else 0,
+            "reviews": sections["REVIEWS"].count('class="review"') if not placeholders else 0}
 
 
 # ---------------------------------------------------------------------------------------------- WhatsApp in

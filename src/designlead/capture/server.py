@@ -54,9 +54,11 @@ def render_enquiry_page(cfg: dict, mode: str = "server", home: str = "#") -> str
     return _fill("index.html", cfg, {"MODE": mode, "HOME": _esc(home)})
 
 
-def render_landing_page(cfg: dict, contact: str = "contact.html", gallery: str = "") -> str:
-    """The studio's landing page. Every call to action goes to `contact` and keeps the ?src= tracking."""
-    return _fill("landing.html", cfg, {"CONTACT": _esc(contact), "GALLERY": gallery})
+def render_landing_page(cfg: dict, contact: str = "contact.html", sections: dict[str, str] | None = None) -> str:
+    """The studio's landing page. Every call to action goes to `contact` and keeps the ?src= tracking.
+    `sections` holds ready-made HTML for GALLERY, VIDEOS, REVIEWS and PREVIEW_BANNER (all empty by default)."""
+    parts = {"GALLERY": "", "VIDEOS": "", "REVIEWS": "", "PREVIEW_BANNER": "", **(sections or {})}
+    return _fill("landing.html", cfg, {"CONTACT": _esc(contact), **parts})
 
 
 class Server(ThreadingHTTPServer):

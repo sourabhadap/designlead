@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{BUSINESS_NAME}} | Interior design in {{CITY}}</title>
 <meta name="description" content="{{BUSINESS_NAME}} designs complete homes for new flat owners in {{AREAS}}. Book a free consultation.">
-<meta name="theme-color" content="#17191a">
+<meta name="theme-color" content="#efe6d8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1712" media="(prefers-color-scheme: dark)">
+<script>
+  // Theme: follow the system setting unless the visitor picked one with the header toggle.
+  (function () {
+    var root = document.documentElement, saved;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(".theme")) return;
+      var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.theme = dark ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    });
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,30 +30,30 @@
   .hero { display:grid; grid-template-columns:1fr 1.05fr; gap:56px; align-items:center; padding:84px 0 96px; }
   h1 { font-size:clamp(44px, 6.4vw, 84px); line-height:1.02; margin:0 0 26px; }
   .lede { color:var(--muted); font-size:clamp(17px, 1.7vw, 19px); max-width:30em; margin:0 0 36px; }
-  .lede strong { color:var(--stone); font-weight:500; }
+  .lede strong { color:var(--ink); font-weight:500; }
   .ctas { display:flex; gap:12px; flex-wrap:wrap; }
 
   /* the drawing: the page's one bold element */
   .frame { background:var(--surface); border:1px solid var(--line); border-radius:22px; overflow:hidden;
-           box-shadow:0 50px 90px -40px rgba(0,0,0,.75); }
+           box-shadow:var(--shadow); }
   .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 20px;
          border-bottom:1px solid var(--line); font-size:14px; }
   .bar strong { font-weight:600; }
   .chip { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 11px; white-space:nowrap; }
-  .chip .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--brass); margin-right:7px; vertical-align:1px; }
+  .chip .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); margin-right:7px; vertical-align:1px; }
   .plan { padding:24px 24px 14px; }
   .plan svg { width:100%; height:auto; display:block; }
-  .plan .wall { stroke:var(--stone); stroke-width:3; fill:none; stroke-linecap:square; }
-  .plan .part { stroke:var(--stone); stroke-width:1.6; fill:none; }
+  .plan .wall { stroke:var(--ink); stroke-width:3; fill:none; stroke-linecap:square; }
+  .plan .part { stroke:var(--ink); stroke-width:1.6; fill:none; }
   .plan .door { stroke:var(--muted); stroke-width:1; fill:none; stroke-dasharray:3 3; }
   .plan .furn { stroke:var(--muted); stroke-width:1; fill:none; }
-  .plan .dim { stroke:var(--brass); stroke-width:1; }
+  .plan .dim { stroke:var(--accent); stroke-width:1; }
   .plan text { font:500 9px var(--sans); fill:var(--muted); letter-spacing:.06em; }
-  .plan text.d { fill:var(--brass); }
+  .plan text.d { fill:var(--accent); }
   .palette { display:grid; grid-template-columns:repeat(5, 1fr); border-top:1px solid var(--line); }
   .sw { padding:14px 10px 16px; text-align:center; font-size:12px; color:var(--muted); }
   .sw + .sw { border-left:1px solid var(--line); }
-  .sw span { display:block; width:34px; height:34px; border-radius:50%; margin:0 auto 8px; border:1px solid rgba(255,255,255,.08); }
+  .sw span { display:block; width:34px; height:34px; border-radius:50%; margin:0 auto 8px; border:1px solid var(--line); }
   .oak { background:repeating-linear-gradient(100deg, #9c7650 0 3px, #8a6644 3px 5px, #a67f58 5px 9px); }
   .terrazzo { background:radial-gradient(circle at 22% 32%, #8a9a84 0 2.5px, transparent 3px), radial-gradient(circle at 70% 62%, #c8a66a 0 2px, transparent 2.5px),
               radial-gradient(circle at 45% 80%, #5c605d 0 3px, transparent 3.5px), radial-gradient(circle at 78% 24%, #6f6a62 0 1.5px, transparent 2px), #e3ddd2; }
@@ -61,17 +76,19 @@
   .gallery figure { margin:0; border-radius:16px; overflow:hidden; background:var(--surface); grid-column:span 2; aspect-ratio:4 / 5; }
   .gallery figure:nth-child(5n+1) { grid-column:span 4; aspect-ratio:auto; }
   .gallery img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gallery .ph-box { height:100%; min-height:220px; border-radius:16px; }
+  .gallery figure.ph { background:transparent; }
   .more { margin-top:32px; }
 
   .steps { display:grid; grid-template-columns:repeat(4, 1fr); }
   .step { padding:0 28px 0 0; }
   .step + .step { padding-left:28px; border-left:1px solid var(--line); }
-  .step .n { font:400 italic 46px/1 var(--serif); color:var(--brass); }
+  .step .n { font:400 italic 46px/1 var(--serif); color:var(--accent); }
   .step h3 { font:600 17px/1.3 var(--sans); margin:22px 0 8px; }
   .step p { margin:0; color:var(--muted); font-size:15px; }
 
   .note { display:grid; grid-template-columns:auto 1fr; gap:40px; align-items:start; max-width:920px; }
-  .note .q { width:56px; height:1px; background:var(--brass); margin-top:24px; }
+  .note .q { width:56px; height:1px; background:var(--accent); margin-top:24px; }
   .note blockquote { margin:0; font:400 clamp(26px, 3.2vw, 38px)/1.3 var(--serif); }
   .note cite { display:block; margin-top:24px; font:500 15px var(--sans); color:var(--muted); font-style:normal; }
 
@@ -79,6 +96,30 @@
   .final h2 { font-size:clamp(40px, 6vw, 76px); max-width:12ch; margin:0 auto 22px; }
   .final p { color:var(--muted); max-width:34em; margin:0 auto 38px; }
   .final .ctas { justify-content:center; }
+
+  /* videos */
+  .videos { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+  .vid { margin:0; }
+  .vid video, .vid iframe, .vid .ph-box { display:block; width:100%; aspect-ratio:4 / 5; border:0; border-radius:16px;
+                                          background:var(--raised); object-fit:contain; }
+  .vid figcaption { margin-top:12px; font-size:14px; color:var(--muted); }
+
+  /* reviews */
+  .reviews { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+  .review { margin:0; display:flex; flex-direction:column; gap:22px; padding:30px 28px; border-radius:18px;
+            background:var(--surface); border:1px solid var(--line); }
+  .review .stars { color:var(--accent); letter-spacing:3px; font-size:14px; }
+  .review blockquote { margin:0; font:400 21px/1.45 var(--serif); flex:1; }
+  .review figcaption { font-size:14px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px; }
+  .review figcaption strong { display:block; color:var(--ink); font-weight:600; font-size:15px; }
+  .all { margin-top:28px; }
+
+  /* local preview only: labelled empty slots, never published */
+  .ph .ph-box, .review.ph { border:1.5px dashed var(--placeholder); background:transparent; }
+  .ph-box { display:grid !important; place-content:center; justify-items:center; gap:8px; text-align:center; padding:20px; color:var(--muted); font-size:14px; }
+  .ph-box svg { width:44px; height:44px; color:var(--accent); }
+  .ph-box small, .review.ph small { color:var(--placeholder); font-size:12px; line-height:1.4; }
+  .preview-banner { background:var(--accent); color:var(--btn-ink); text-align:center; font:600 13px/1.4 var(--sans); padding:9px 16px; }
 
   @media (prefers-reduced-motion: no-preference) {
     .plan .wall, .plan .part { stroke-dasharray:900; stroke-dashoffset:900; animation:draw 1.9s .25s cubic-bezier(.6,.1,.2,1) forwards; }
@@ -92,6 +133,8 @@
     .hero { grid-template-columns:1fr; gap:48px; padding:56px 0 72px; }
     .head { grid-template-columns:1fr; gap:16px; margin-bottom:36px; }
     .services { grid-template-columns:1fr; }
+    .reviews { grid-template-columns:1fr; }
+    .videos { grid-template-columns:1fr 1fr; }
     .steps { grid-template-columns:1fr 1fr; row-gap:40px; }
     .step:nth-child(3) { padding-left:0; border-left:0; }
     section { padding:80px 0; }
@@ -104,6 +147,9 @@
     .step .n { grid-row:span 2; font-size:36px; }
     .step h3 { margin:4px 0 4px; }
     .gallery { grid-template-columns:1fr 1fr; gap:10px; }
+    .videos { grid-template-columns:1fr 1fr; gap:10px; }
+    .review { padding:24px 22px; }
+    .review blockquote { font-size:19px; }
     .gallery figure, .gallery figure:nth-child(5n+1) { grid-column:span 1; aspect-ratio:4 / 5; }
     .gallery figure:nth-child(3n+1) { grid-column:span 2; aspect-ratio:4 / 3; }
     .note { grid-template-columns:1fr; gap:4px; }
@@ -116,6 +162,7 @@
 </style>
 </head>
 <body>
+{{PREVIEW_BANNER}}
 <header>
   <div class="wrap">
     <a class="mark" href="#top">{{BUSINESS_NAME}}</a>
@@ -123,7 +170,11 @@
       <a class="text" href="#services">Services</a>
       <a class="text" href="#process">Process</a>
       <a class="text work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
-      <a class="pill solid contact" href="{{CONTACT}}">Book a consultation</a>
+      <a class="pill solid contact" href="{{CONTACT}}">Book<span class="long"> a consultation</span></a>
+      <button class="theme" type="button" aria-label="Switch between light and dark theme">
+        <svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M4.2 15.8l1.5-1.5M14.3 5.7l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
     </nav>
   </div>
 </header>
@@ -193,6 +244,8 @@
 
   {{GALLERY}}
 
+  {{VIDEOS}}
+
   <section id="process">
     <div class="wrap">
       <div class="head">
@@ -207,6 +260,8 @@
       </div>
     </div>
   </section>
+
+  {{REVIEWS}}
 
   <section>
     <div class="wrap">

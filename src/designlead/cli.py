@@ -332,8 +332,12 @@ def cmd_stage(args, cfg):
 def cmd_kit(args, cfg):
     from . import kit
 
-    res = kit.build(cfg, _db(cfg), args.out, args.base_url)
-    print(f"Wrote the free outreach kit to {res['out']}/ ({res['projects']} project flyer(s), {res['photos']} gallery photo(s)). Start with {res['out']}/README.md")
+    res = kit.build(cfg, _db(cfg), args.out, args.base_url, placeholders=args.placeholders)
+    print(f"Wrote the free outreach kit to {res['out']}/ ({res['projects']} project flyer(s), {res['photos']} photo(s), "
+          f"{res['videos']} video(s), {res['reviews']} review(s)). Start with {res['out']}/README.md")
+    if args.placeholders:
+        print("PREVIEW ONLY: empty sections show labelled placeholders. Run designlead kit again without "
+              "--placeholders before you upload the site.")
     if res["missing"]:
         print("Still to fill in designlead.toml, then run designlead kit again: " + ", ".join(res["missing"]))
 
@@ -508,6 +512,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("kit", help="free outreach kit: hosted enquiry page, tracked links, QR flyers, messages")
     s.add_argument("--out", default="kit", help="folder to write (default ./kit)")
+    s.add_argument("--placeholders", action="store_true",
+                   help="preview the site layout with labelled empty slots for photos, videos and reviews (never upload this build)")
     s.add_argument("--base-url", help="where you host kit/site/index.html (or set [kit] base_url)")
     s.set_defaults(fn=cmd_kit)
 

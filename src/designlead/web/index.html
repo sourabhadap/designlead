@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book a free consultation | {{BUSINESS_NAME}}</title>
 <meta name="description" content="Book a free interior design consultation with {{BUSINESS_NAME}} in {{CITY}}.">
-<meta name="theme-color" content="#17191a">
+<meta name="theme-color" content="#efe6d8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1712" media="(prefers-color-scheme: dark)">
+<script>
+  // Theme: follow the system setting unless the visitor picked one with the header toggle.
+  (function () {
+    var root = document.documentElement, saved;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(".theme")) return;
+      var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.theme = dark ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    });
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,39 +32,39 @@
   .intro p { color:var(--muted); font-size:18px; margin:0 0 32px; max-width:26em; }
   .facts { display:grid; border-top:1px solid var(--line); max-width:420px; }
   .fact { display:flex; gap:14px; align-items:baseline; padding:16px 0; border-bottom:1px solid var(--line); font-size:15px; }
-  .fact .n { font:400 italic 22px/1 var(--serif); color:var(--brass); width:22px; flex:none; }
+  .fact .n { font:400 italic 22px/1 var(--serif); color:var(--accent); width:22px; flex:none; }
   .live { display:inline-flex; gap:10px; align-items:center; margin-top:28px; font-size:14px; color:var(--muted); }
-  .live .dot { width:8px; height:8px; border-radius:50%; background:#5fbf7f; box-shadow:0 0 0 4px rgba(95,191,127,.15); }
+  .live .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 
   form { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:32px; display:grid; gap:20px;
-         box-shadow:0 50px 90px -50px rgba(0,0,0,.8); }
+         box-shadow:var(--shadow); }
   label { display:grid; gap:8px; font-size:13px; font-weight:500; color:var(--muted); min-width:0; }
-  input, select, textarea { font:16px/1.4 var(--sans); color:var(--stone); padding:13px 15px; border:1px solid var(--line);
-                            border-radius:12px; background:var(--basalt); width:100%; min-width:0; transition:border-color .15s; }
-  input::placeholder, textarea::placeholder { color:#6b6862; }
-  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brass); }
+  input, select, textarea { font:16px/1.4 var(--sans); color:var(--ink); padding:13px 15px; border:1px solid var(--line);
+                            border-radius:12px; background:var(--bg); width:100%; min-width:0; transition:border-color .15s; }
+  input::placeholder, textarea::placeholder { color:var(--placeholder); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
   select { appearance:none; -webkit-appearance:none; padding-right:38px;
-           background:var(--basalt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239d988f' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 15px center; }
+           background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239d988f' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 15px center; }
   textarea { min-height:96px; resize:vertical; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   .consent { display:flex; gap:12px; align-items:flex-start; font-size:13px; font-weight:400; line-height:1.55; }
-  .consent input { width:18px; height:18px; margin:1px 0 0; padding:0; accent-color:var(--brass); flex:none; }
-  .consent a, .privacy a { color:var(--brass); }
-  button { font:600 16px/1 var(--sans); padding:18px; border:0; border-radius:999px; background:var(--stone); color:var(--basalt);
+  .consent input { width:18px; height:18px; margin:1px 0 0; padding:0; accent-color:var(--accent); flex:none; }
+  .consent a, .privacy a { color:var(--accent); }
+  #go { font:600 16px/1 var(--sans); padding:18px; border:0; border-radius:999px; background:var(--btn); color:var(--btn-ink);
            cursor:pointer; transition:background .15s, transform .15s; }
-  button:hover { background:#fff; }
-  button:active { transform:scale(.99); }
-  button[disabled] { opacity:.6; }
+  #go:hover { background:var(--btn-hover); }
+  #go:active { transform:scale(.99); }
+  #go[disabled] { opacity:.6; }
   .hp { position:absolute; left:-9999px; }
   #msg { margin:0; font-size:14px; }
   #msg:empty { display:none; }
-  #msg.err { color:#f0a49a; }
+  #msg.err { color:var(--err); }
   a.wa { display:inline-block; margin-top:10px; padding:10px 16px; background:#25d366; color:#06361a; border-radius:999px; text-decoration:none; font-weight:600; }
 
   .privacy { margin-top:16px; font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:16px; padding:2px 20px; }
-  .privacy summary { cursor:pointer; color:var(--stone); font-weight:600; padding:14px 0; }
+  .privacy summary { cursor:pointer; color:var(--ink); font-weight:600; padding:14px 0; }
   .privacy ul { margin:0 0 18px; padding-left:18px; display:grid; gap:8px; }
-  .privacy strong { color:var(--stone); font-weight:500; }
+  .privacy strong { color:var(--ink); font-weight:500; }
 
   @media (max-width: 900px) {
     .page { grid-template-columns:1fr; gap:36px; padding:44px 0 72px; }
@@ -72,6 +87,10 @@
     <nav>
       <a class="text home" href="{{HOME}}">Home</a>
       <a class="text work" href="{{PORTFOLIO}}" target="_blank" rel="noopener">Instagram</a>
+      <button class="theme" type="button" aria-label="Switch between light and dark theme">
+        <svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M4.2 15.8l1.5-1.5M14.3 5.7l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
     </nav>
   </div>
 </header>

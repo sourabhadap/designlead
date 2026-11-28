@@ -63,3 +63,37 @@ def test_kit_gallery_uses_own_photos(tmp_path, db, cfg, monkeypatch):
     assert res["photos"] == 2
     assert sorted(p.name for p in (tmp_path / "kit" / "site" / "img").iterdir()) == ["work-01.png", "work-02.jpg"]
     assert 'src="img/work-01.png"' in (tmp_path / "kit" / "site" / "index.html").read_text()
+
+
+def test_reviews_and_videos_only_from_real_entries(tmp_path, db, cfg):
+    cfg.setdefault("kit", {}).update({
+        "photos_dir": str(tmp_path / "none"), "videos_dir": str(tmp_path / "none"),
+        "youtube": ["https://youtu.be/dQw4w9WgXcQ", {"url": "https://www.youtube.com/watch?v=abcdefghijk&t=3", "title": "3 BHK <Palava>"},
+                    "https://evil.example/x"],
+        "review": [{"name": "Meera <S>", "area": "Palava", "project": "2 BHK", "rating": 5, "source": "Google",
+                    "text": "Loved the kitchen <script>"}, {"name": "", "text": "skipped"}],
+        "reviews_url": "javascript:alert(1)"})
+    res = kit.build(cfg, db, tmp_path / "kit", "https://studio.example")
+    page = (tmp_path / "kit" / "site" / "index.html").read_text()
+    assert res["reviews"] == 1 and res["videos"] == 2
+    assert "Meera &lt;S&gt;" in page and "&lt;script&gt;" in page and "<script>\n  // Every" in page
+    assert "youtube-nocookie.com/embed/dQw4w9WgXcQ" in page and "embed/abcdefghijk" in page and "evil.example" not in page
+    assert "3 BHK &lt;Palava&gt;" in page and "javascript:" not in page and 'class="ph-box"' not in page
+
+
+def test_placeholders_are_preview_only(tmp_path, db, cfg):
+    cfg.setdefault("kit", {}).update({"photos_dir": str(tmp_path / "none"), "videos_dir": str(tmp_path / "none")})
+    plain = kit.build(cfg, db, tmp_path / "a", "https://studio.example")
+    page = (tmp_path / "a" / "site" / "index.html").read_text()
+    assert 'id="reviews"' not in page and 'id="videos"' not in page and "preview-banner\"" not in page
+    kit.build(cfg, db, tmp_path / "b", "https://studio.example", placeholders=True)
+    preview = (tmp_path / "b" / "site" / "index.html").read_text()
+    assert 'id="reviews"' in preview and 'id="videos"' in preview and "Do not upload this build" in preview
+    assert plain["reviews"] == 0
+
+
+def test_theme_follows_system_and_toggle(cfg):
+    from designlead.capture.server import render_enquiry_page, render_landing_page
+    for page in (render_landing_page(cfg), render_enquiry_page(cfg, mode="whatsapp", home="index.html")):
+        assert "prefers-color-scheme: dark" in page and ':root[data-theme="dark"]' in page
+        assert 'class="theme"' in page and 'localStorage.getItem("theme")' in page

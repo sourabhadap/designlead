@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+dist/
+build/
+
+# Local data: never commit leads, personal config or credentials
+*.db
+*.sqlite3
+designlead.toml
+.env
+exports/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

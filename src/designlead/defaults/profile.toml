@@ -1,0 +1,158 @@
+# designlead default config. `designlead init` copies this to ./designlead.toml.
+# Edit your copy; anything you leave out falls back to these defaults.
+
+[business]
+name = "Your Studio"
+owner = "Your Name"
+# Business WhatsApp number, digits with country code, e.g. 919876543210
+whatsapp = ""
+city = "Mumbai"
+portfolio_url = "https://instagram.com/your_studio"
+db_path = "designlead.db"
+
+[targeting]
+# A lead whose city/locality contains any of these (lowercase) counts as in-area.
+service_areas = [
+  "mumbai", "thane", "navi mumbai", "dombivli", "kalyan", "mira road", "vasai",
+  "panvel", "borivali", "andheri", "powai", "malad", "goregaon", "kandivali",
+  "bandra", "worli", "chembur", "ghatkopar", "mulund", "vashi", "kharghar",
+]
+# Budgets below this (in lakh) score lower. Adjust to your typical project size.
+min_budget_lakh = 8
+hot_threshold = 65
+warm_threshold = 40
+
+[server]
+host = "127.0.0.1"
+port = 8080
+# Set to your landing page origin if you host the page elsewhere (e.g. GitHub Pages).
+allowed_origin = "*"
+rate_limit_per_hour = 20
+# Only set true if you run behind a trusted proxy/tunnel that sets X-Forwarded-For.
+trust_proxy = false
+
+[dashboard]
+# `designlead dashboard`: private UI, always bound to 127.0.0.1 (never exposed).
+port = 8090
+
+[ai]
+# none = rules only (free, no keys). claude = use the Claude Agent SDK.
+provider = "none"
+model = ""
+
+[osm]
+# south, west, north, east
+bbox = [18.88, 72.75, 19.45, 73.25]
+endpoint = "https://overpass-api.de/api/interpreter"
+user_agent = "designlead/0.1 (https://github.com/your-org/designlead)"
+
+# role = client (a business that may need an interior) or partner (referral source)
+[[osm.category]]
+key = "amenity"
+value = "clinic"
+role = "client"
+[[osm.category]]
+key = "amenity"
+value = "dentist"
+role = "client"
+[[osm.category]]
+key = "amenity"
+value = "cafe"
+role = "client"
+[[osm.category]]
+key = "amenity"
+value = "restaurant"
+role = "client"
+[[osm.category]]
+key = "shop"
+value = "beauty"
+role = "client"
+[[osm.category]]
+key = "shop"
+value = "hairdresser"
+role = "client"
+[[osm.category]]
+key = "leisure"
+value = "fitness_centre"
+role = "client"
+[[osm.category]]
+key = "office"
+value = "company"
+role = "client"
+[[osm.category]]
+key = "office"
+value = "coworking"
+role = "client"
+[[osm.category]]
+key = "office"
+value = "estate_agent"
+role = "partner"
+[[osm.category]]
+key = "office"
+value = "architect"
+role = "partner"
+[[osm.category]]
+key = "shop"
+value = "furniture"
+role = "partner"
+[[osm.category]]
+key = "shop"
+value = "kitchen"
+role = "partner"
+
+# Follow-up cadence. day = days after the lead is created.
+# channel: whatsapp | call | email
+# WhatsApp steps are only ever scheduled for leads who opted in (consent = 1).
+[[followup.inbound]]
+day = 0
+channel = "whatsapp"
+template = "first_reply"
+[[followup.inbound]]
+day = 2
+channel = "whatsapp"
+template = "portfolio"
+[[followup.inbound]]
+day = 5
+channel = "whatsapp"
+template = "tip"
+[[followup.inbound]]
+day = 10
+channel = "whatsapp"
+template = "check_in"
+
+[[followup.outbound]]
+day = 0
+channel = "call"
+template = "call_intro"
+[[followup.outbound]]
+day = 2
+channel = "email"
+template = "email_intro"
+[[followup.outbound]]
+day = 7
+channel = "call"
+template = "call_followup"
+
+[[followup.partner]]
+day = 0
+channel = "call"
+template = "partner_intro"
+[[followup.partner]]
+day = 14
+channel = "call"
+template = "partner_checkin"
+
+# Message templates. Variables: {name} {business} {owner} {city} {portfolio_url}
+# {phone} {locality} {message}. Add Hindi/Marathi versions the same way and point
+# the sequence at them.
+[templates]
+first_reply = "Hi {name}, thanks for reaching out to {business}! To suggest the right plan, could you share: 1) property type and size (BHK/sq ft), 2) location, 3) rough budget, 4) when you want to start? - {owner}. Reply STOP to opt out."
+portfolio = "Hi {name}, here are some of our recent {city} projects: {portfolio_url}. Happy to do a free 20-minute call whenever suits you. - {owner}. Reply STOP to opt out."
+tip = "Hi {name}, one tip before you finalise anything: fix your kitchen and storage layout first, because it drives most of the cost. Happy to sketch options for you. - {owner}. Reply STOP to opt out."
+check_in = "Hi {name}, just checking in. Still planning your interiors? We can start with a free site visit. - {owner}. Reply STOP to opt out."
+urgent_call = "HOT lead: call {name} ({phone}) within the hour. Enquiry: {message}"
+call_intro = "Call {name} ({phone}) about {locality}. Context: {message}. Offer a free consult."
+call_followup = "Second call to {name} ({phone}). Reference the email you sent."
+email_intro = "Email {name}: short intro from {owner} at {business}, link {portfolio_url}, ask for a 15-minute call."
+partner_intro = "Call {name} ({phone}). Pitch a referral tie-up: you handle their clients' interiors, they get a referral fee."
+partner_checkin = "Check in with {name}: any clients who need interiors this month?"

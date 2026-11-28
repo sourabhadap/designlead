@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "designlead"
+version = "0.1.0"
+description = "Free, open-source lead pipeline for interior designers: capture, qualify, and follow up on WhatsApp without paid tools."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = []
+
+[project.optional-dependencies]
+ai = ["claude-agent-sdk>=0.1"]
+dev = ["pytest>=8"]  # kept for `pip install -e ".[dev]"`
+
+[dependency-groups]
+dev = ["pytest>=8"]  # installed by default with `uv sync`
+
+[project.scripts]
+designlead = "designlead.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+designlead = ["web/*.html", "defaults/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

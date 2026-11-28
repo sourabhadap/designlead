@@ -183,6 +183,7 @@ partner_checkin = "Check in with {name}: any clients who need interiors this mon
 # ---- Website (designlead kit) ------------------------------------------------------------------
 # [kit]
 # base_url = "https://your-site.netlify.app"   # where the site folder is hosted
+# netlify_site = "your-site"                   # for `designlead publish` (Netlify site name)
 # photos_dir = "photos"                         # your own finished-project photos (jpg, png, webp)
 # videos_dir = "videos"                         # your own walkthrough clips (mp4, webm); keep each under ~20 MB
 # youtube = ["https://youtu.be/XXXXXXXXXXX"]    # or { url = "...", title = "3 BHK, Palava" }

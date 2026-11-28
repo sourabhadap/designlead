@@ -342,6 +342,31 @@ def cmd_kit(args, cfg):
         print("Still to fill in designlead.toml, then run designlead kit again: " + ", ".join(res["missing"]))
 
 
+def cmd_publish(args, cfg):
+    """Rebuild the website and upload it to Netlify in one step."""
+    import subprocess
+
+    from . import kit
+
+    res = kit.build(cfg, _db(cfg), args.out)
+    blocking = [m for m in res["missing"] if not m.startswith("[kit] base_url")]
+    if blocking:
+        sys.exit("Not publishing: the site still has placeholder details. Fill in designlead.toml first: " + ", ".join(blocking))
+    site_dir = Path(args.out) / "site"
+    print(f"Built {site_dir}/ ({res['photos']} photo(s), {res['videos']} video(s), {res['reviews']} review(s)).")
+    site = args.site or str(cfg.get("kit", {}).get("netlify_site") or "")
+    cmd = kit.netlify_command(site_dir, site, draft=args.draft, message=args.message or "designlead publish")
+    if cmd is None:
+        sys.exit("The Netlify CLI is not installed. Install it once with:\n  npm install -g netlify-cli\n"
+                 "then sign in with:  netlify login")
+    if not site:
+        print("No [kit] netlify_site set, so Netlify will ask which site to use (pick your existing one).")
+    print(("Uploading a draft preview" if args.draft else "Publishing live") + " to Netlify...")
+    code = subprocess.call(cmd)
+    if code:
+        sys.exit(f"Netlify deploy failed (exit {code}). If it says you are not logged in, run: netlify login")
+
+
 def cmd_add(args, cfg):
     """Log an enquiry that reached you (WhatsApp, a call, a walk-in)."""
     from . import kit
@@ -516,6 +541,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="preview the site layout with labelled empty slots for photos, videos and reviews (never upload this build)")
     s.add_argument("--base-url", help="where you host kit/site/index.html (or set [kit] base_url)")
     s.set_defaults(fn=cmd_kit)
+
+    s = sub.add_parser("publish", help="rebuild the website and put it live on Netlify (needs: npm install -g netlify-cli)")
+    s.add_argument("--out", default="kit", help="kit folder to build into (default ./kit)")
+    s.add_argument("--site", help="Netlify site name or ID (or set [kit] netlify_site)")
+    s.add_argument("--draft", action="store_true", help="upload to a private preview link instead of the live site")
+    s.add_argument("--message", help="a note for this deploy, shown in Netlify's deploy list")
+    s.set_defaults(fn=cmd_publish)
 
     s = sub.add_parser("add", help="log an enquiry that reached you, e.g. paste a WhatsApp message")
     s.add_argument("--whatsapp", metavar="TEXT", help="paste the message the kit's page sent you")

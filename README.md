@@ -133,15 +133,26 @@ To change the areas for one run: `designlead discover --areas "Ulhasnagar,Ambern
 
 No budget? `designlead kit` writes a `kit/` folder with everything to bring owners to you for free:
 
-- `site/index.html`: your enquiry page, which needs **no server**. Host it free (drag the `site` folder onto Netlify Drop, or use GitHub Pages). When an owner submits it, WhatsApp opens with their details addressed to your business number; they tap send.
+- `site/`: your studio website, which needs **no server**: a landing page (`index.html`) whose every button leads to the enquiry form (`contact.html`). Light and dark themes follow the visitor's setting, with a toggle. Optional sections fill from your own photos (`photos/`), walkthrough videos (`videos/` or YouTube links) and real client reviews (`[[kit.review]]`). When an owner submits the form, WhatsApp opens with their details addressed to your business number; they tap send.
 - `flyers.html`: a printable A4 QR flyer for each handover project `discover` found.
 - `links.md`: a tracked link for each channel (Google, Instagram, Justdial, each building's resident group, each past client), so `stats` shows what works.
 - `messages.md`: ready-to-post replies for resident groups, referral asks for past clients, captions, and Google Business Profile / directory copy.
 
 ```bash
 uv run designlead kit                       # fill [business] in designlead.toml first
+uv run designlead kit --placeholders        # local preview with labelled empty slots (never upload this build)
 uv run designlead add --whatsapp "<paste>"  # an owner messaged you: log it in one step
 ```
+
+**Putting changes live.** The first time, drag `kit/site` onto Netlify Drop (or let the CLI create the site). After that, one command rebuilds and deploys:
+
+```bash
+npm install -g netlify-cli && netlify login   # once
+uv run designlead publish --draft             # optional: a private preview link
+uv run designlead publish                     # rebuild kit/site and put it live
+```
+
+Set `[kit] netlify_site` (your Netlify site name) so it never asks which site to use. `publish` refuses to run while the site still shows placeholder business details, and always builds without `--placeholders`.
 
 ## Reaching flat owners (with their consent)
 

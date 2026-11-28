@@ -97,3 +97,12 @@ def test_theme_follows_system_and_toggle(cfg):
     for page in (render_landing_page(cfg), render_enquiry_page(cfg, mode="whatsapp", home="index.html")):
         assert "prefers-color-scheme: dark" in page and ':root[data-theme="dark"]' in page
         assert 'class="theme"' in page and 'localStorage.getItem("theme")' in page
+
+
+def test_netlify_command(monkeypatch):
+    monkeypatch.setattr(kit.shutil, "which", lambda name: None)
+    assert kit.netlify_command("kit/site") is None
+    monkeypatch.setattr(kit.shutil, "which", lambda name: "/usr/bin/netlify")
+    live = kit.netlify_command("kit/site", "designsbyshriya", message="new photos")
+    assert live == ["/usr/bin/netlify", "deploy", "--dir", "kit/site", "--prod", "--site", "designsbyshriya", "--message", "new photos"]
+    assert "--prod" not in kit.netlify_command("kit/site", draft=True)

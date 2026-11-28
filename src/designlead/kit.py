@@ -217,6 +217,16 @@ Free hosting, pick one:
 - **Netlify Drop**: open app.netlify.com/drop and drag the whole `site` folder onto the page. You get a link instantly.
 - **GitHub Pages**: create a new repository, upload everything inside `site`, then Settings > Pages > Deploy from branch.
 
+**One-command updates (recommended once the site exists):** install the free Netlify CLI and sign in once,
+
+```bash
+npm install -g netlify-cli
+netlify login
+```
+
+then every change goes live with `designlead publish`, which rebuilds the site and uploads it. Put your site
+name under `[kit] netlify_site` so it never asks; `designlead publish --draft` gives a private preview link first.
+
 Then set your link in `designlead.toml` and regenerate, so every link and QR code points to it:
 
 ```toml
@@ -369,6 +379,24 @@ def build(cfg: dict, db: DB, out: str | Path = "kit", base_url: str | None = Non
     return {"out": str(out), "projects": len(items), "missing": missing, "base": base, "photos": sections["GALLERY"].count("<img"),
             "videos": sections["VIDEOS"].count('class="vid"') if not placeholders else 0,
             "reviews": sections["REVIEWS"].count('class="review"') if not placeholders else 0}
+
+
+# ---------------------------------------------------------------------------------------------- publish
+
+def netlify_command(site_dir: str | Path, site: str = "", draft: bool = False, message: str = "") -> list[str] | None:
+    """The Netlify CLI call that uploads site_dir: live (--prod) by default, or a draft preview URL.
+    None when the CLI is not installed (npm install -g netlify-cli)."""
+    exe = shutil.which("netlify")
+    if not exe:
+        return None
+    cmd = [exe, "deploy", "--dir", str(site_dir)]
+    if not draft:
+        cmd.append("--prod")
+    if site:
+        cmd += ["--site", site]
+    if message:
+        cmd += ["--message", message[:200]]
+    return cmd
 
 
 # ---------------------------------------------------------------------------------------------- WhatsApp in

@@ -73,7 +73,8 @@ def months_until(date_text: str, today: date | None = None) -> int | None:
     Negative means the date is already past (e.g. -3 = handed over three months ago).
     """
     today = today or date.today()
-    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d %b %Y", "%d.%m.%Y"):
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d %b %Y", "%d %B %Y", "%d.%m.%Y",
+                "%Y-%m", "%m/%Y", "%b %Y", "%B %Y"):
         try:
             d = datetime.strptime(str(date_text).strip(), fmt).date()
         except ValueError:

@@ -40,8 +40,9 @@ Leads that you cannot contact yet are capped below "hot" and flagged, so you nev
 
 - **Rules scorer** (always on): instant, free, explainable. Every score comes with its reasons.
 - **Claude agents** (optional, via the Claude Agent SDK):
-  - *Qualifier*: re-reads each lead, flags spam and fakes, and drafts a first reply. It runs with **no tools**, so text typed by a stranger can't make it do anything.
-  - *Researcher*: uses web search to build a call briefing for a builder or business, including their published business contact.
+  - *Discover*: searches the web for residential projects in your areas handed over recently or soon, and returns them as cited records. Anything without a source link and a possession date is thrown away.
+  - *Qualifier*: re-reads leads in batches, flags spam and fakes, and drafts a first reply. It runs with **no tools**, so text typed by a stranger can't make it do anything.
+  - *Researcher*: uses web search to build a call briefing for a builder or business, including their published business contact and the page it came from.
 - **Follow-ups**: a cadence per lead type. WhatsApp is **never sent automatically**. `today` gives you a pre-filled click-to-send link and you tap send. This is free, avoids number bans, and keeps a human in the loop. Wire up an automated sender later if you want one.
 
 ## Quick start
@@ -88,7 +89,7 @@ Prefer pip? `python -m venv .venv`, activate it, then `pip install -e .` also wo
 
 ## Dashboard
 
-`designlead dashboard` opens a small private web UI: ranked leads with why and what to say, a stage picker, today's tasks with Call and WhatsApp buttons, and a win-rate table per source. It only binds to `127.0.0.1`, has no CORS, and rejects non-localhost `Host` headers, so it stays on your machine even when `serve` is public. Change the port with `--port` or `[dashboard] port` in `designlead.toml`.
+`designlead dashboard` opens a small private web UI: ranked leads with why and what to say, a stage picker, a Discard button with quick reasons, today's tasks with Call and WhatsApp buttons, a win-rate table per source, and a Discarded tab where you can search and restore anything discarded by you or the AI reviewer. It only binds to `127.0.0.1`, has no CORS, and rejects non-localhost `Host` headers, so it stays on your machine even when `serve` is public. Change the port with `--port` or `[dashboard] port` in `designlead.toml`.
 
 Day to day:
 
@@ -99,8 +100,34 @@ designlead research 12                 # AI call briefing + builder's published 
 designlead contact 12 --phone 98xxxxxxxx   # add what you found; it is rescored and scheduled
 designlead stage 12 site_visit         # moving to replied/site_visit/quote/won/lost stops automation
 designlead stop 98xxxxxxxx             # someone replied STOP
+designlead discard 12 --reason "not a fit"   # hide a lead; it stays browsable
+designlead discarded                   # list discarded leads and why
+designlead restore 12                  # bring one back
 designlead export leads.csv
 ```
+
+## Finding leads in your area (example: Kalyan, Dombivli, Thane)
+
+Start from the ready-made config, then fill in your studio name, WhatsApp number and portfolio link:
+
+```bash
+cp examples/kalyan-dombivli-thane.toml designlead.toml     # Windows: copy examples\kalyan-dombivli-thane.toml designlead.toml
+uv sync --extra ai                                         # only needed for the AI steps
+```
+
+It sets your service area, gives leads in Kalyan, Dombivli, Thane and Palava 10 extra points, and limits the map search to that area. Then, from most to least confident:
+
+```bash
+uv run designlead discover                      # 1. AI: projects handed over in the last 9 months or due in the next 6
+uv run designlead research --missing-contact 5  # 2. AI: published sales contacts for the best builder leads
+uv run designlead contact 12 --phone "..."      # 3. you check the source page, then save the contact
+uv run designlead osm --role partner            # 4. brokers, furniture and kitchen shops nearby: referral partners
+uv run designlead score --ai                    # 5. AI re-check of open hot/warm leads, with a drafted first reply
+uv run designlead dashboard                     # 6. work the list; discard what isn't a fit (it stays in the Discarded tab)
+uv run designlead ai-usage                      # what the AI steps cost
+```
+
+To change the areas for one run: `designlead discover --areas "Ulhasnagar,Ambernath"`. Builders whose projects are handing over are the highest-value leads, because one relationship can mean many flats and show flats. Treat `discover` results as leads to verify: check the source link before you call.
 
 ## Free ways to get high-quality leads
 
@@ -123,9 +150,26 @@ uv sync --extra ai
 uv run designlead score --ai
 ```
 
+Every AI step is a **worker + reviewer** pipeline, because cheap models are good at grunt work but not at judging lead quality:
+
+1. **Worker (Haiku)** does the searching, extracting and drafting.
+2. **Reviewer (Opus, medium effort, no tools)** gets a compact digest of the worker's output, not the raw pages. It keeps, corrects or drops each item and writes up to four short follow-up tasks.
+3. The worker runs those follow-ups **once**, and the reviewer checks the new results.
+
+Projects the reviewer drops are saved as **discarded leads with the reason**, so you can browse them in the dashboard's Discarded tab and restore any it got wrong. `--no-review` skips the reviewer (cheaper, less reliable).
+
+How cost is kept down:
+
+- **Each model where it pays.** Haiku does the volume; Opus only reads short digests and returns short verdicts. Change either in `[ai] models` in `designlead.toml`.
+- **Nothing is paid for twice.** Every run's output is stored in the database. A lead is only re-sent when its details change (or you pass `--force` / `--refresh`), and `discover` passes the agent every project you already have, including discarded ones.
+- **Only leads worth it.** `score --ai` covers open hot and warm leads, not every cold row (add `--all-tiers` if you want them). Leads are scored 15 per call, and one review covers the whole run.
+- **Hard limits, not hopes.** A hook stops web searches at a fixed count (6 for research, 16 for discover), turns are capped, and every run has a USD cap (`[ai] max_budget_usd`).
+- **Lean context.** Short custom system prompts instead of Claude Code's default, no CLAUDE.md, no MCP servers or plugins, only the tools a step needs, structured JSON output, and no extended thinking for the worker.
+- **Every run is logged** with model, tokens, web calls and cost: `designlead ai-usage`.
+
 - Each person must use **their own** credentials: their own `ANTHROPIC_API_KEY`, or their own Claude login via Claude Code. Anthropic's docs say third-party products should not offer other people claude.ai logins or plan limits unless approved, so don't build a shared hosted service on one person's subscription. Check Anthropic's current terms before relying on plan-based use.
 - Costs and limits depend on your plan or API usage. Start with `score --ai` on your top leads only.
-- If the AI step fails, designlead falls back to the rules score and prints a warning.
+- If the AI step fails, designlead falls back to the rules score and prints a warning. If the main model is busy, it falls back to Sonnet.
 
 ## Compliance and ethics
 
@@ -139,7 +183,8 @@ Not legal advice. Check the rules that apply to you.
 
 ## Known limits
 
-- **Not yet run live:** the OpenStreetMap fetch, the Claude agents and the real MahaRERA site. They are covered by unit tests with sample data and mocks. Please report what breaks.
+- **AI results can be wrong.** `discover` and `research` cite a source for every project and contact; check it before you call. Low-confidence projects are hidden unless you pass `--include-low`.
+- **OpenStreetMap coverage in India is thin.** In a live test around Thane, Dombivli and Kalyan, about 1 in 8 businesses listed a phone number. The public servers are often busy; designlead retries and then tries a mirror.
 - **MahaRERA is manual.** There is no official bulk API, so the importer reads a CSV you export or copy yourself. An automated scraper would be a welcome contribution, subject to the site's terms.
 - **No login on the server.** `serve` only accepts enquiries; you read results through the CLI or the local-only dashboard. Don't expose the database file.
 - **Phones:** only Indian mobiles are WhatsApp-capable here. Landlines are kept for call tasks.

@@ -17,6 +17,8 @@ service_areas = [
   "panvel", "borivali", "andheri", "powai", "malad", "goregaon", "kandivali",
   "bandra", "worli", "chembur", "ghatkopar", "mulund", "vashi", "kharghar",
 ]
+# Areas you most want work in: +10 points. Also the default for `designlead discover`.
+priority_areas = []
 # Budgets below this (in lakh) score lower. Adjust to your typical project size.
 min_budget_lakh = 8
 hot_threshold = 65
@@ -36,15 +38,36 @@ trust_proxy = false
 port = 8090
 
 [ai]
-# none = rules only (free, no keys). claude = use the Claude Agent SDK.
-provider = "none"
-model = ""
+# AI is optional and only runs when you ask (score --ai, research, discover).
+# Every AI step is: a cheap WORKER does the grunt work (searching, extracting, drafting), then a strong
+# REVIEWER checks it with a compact digest, corrects or drops items, and sends the worker back once for gaps.
+# Aliases track the latest version: haiku (cheapest), sonnet, opus (most capable).
+# Override one step with its own key, e.g. models = { worker = "haiku", reviewer = "opus", discover = "sonnet" }.
+models = { worker = "haiku", reviewer = "opus" }
+review = true              # false = worker only (cheaper, less reliable). CLI: --no-review
+review_effort = "medium"   # low | medium | high
+review_rounds = 1          # follow-up rounds the reviewer may ask for (0 = review only)
+# Used automatically if a model is overloaded or unavailable.
+fallback_model = "sonnet"
+# Leads per qualify call. Bigger batches share one prompt, so they cost less per lead.
+batch_size = 15
+# Hard stop per run, in USD (SDK estimate). "review" applies to each reviewer run.
+max_budget_usd = { qualify = 0.25, research = 0.30, discover = 1.00, review = 1.00 }
 
 [osm]
 # south, west, north, east
 bbox = [18.88, 72.75, 19.45, 73.25]
 endpoint = "https://overpass-api.de/api/interpreter"
-user_agent = "designlead/0.1 (https://github.com/your-org/designlead)"
+# Tried in order if the main server is busy.
+fallback_endpoints = ["https://overpass.private.coffee/api/interpreter"]
+# Overpass asks for an identifying User-Agent; add your own contact if you run this a lot.
+user_agent = "designlead/0.1 (open-source lead tool)"
+# Optional area centres. Businesses without an address tag get the nearest one (within 6 km),
+# so they can earn service-area and focus-area points. Example:
+# [[osm.area]]
+# name = "Dombivli"
+# lat = 19.2183
+# lon = 73.0867
 
 # role = client (a business that may need an interior) or partner (referral source)
 [[osm.category]]

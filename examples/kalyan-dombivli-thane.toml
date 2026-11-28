@@ -1,0 +1,63 @@
+# Ready-made config for a studio focused on Kalyan, Dombivli and Thane.
+# Use it: copy this file to designlead.toml (or merge it into yours), then fill in [business].
+# Anything not set here falls back to the built-in defaults.
+
+[business]
+name = "Your Studio"
+owner = "Your Name"
+whatsapp = ""            # digits with country code, e.g. 919876543210
+city = "Thane"
+portfolio_url = "https://instagram.com/your_studio"
+
+[targeting]
+# Leads anywhere here count as in-area (+15).
+service_areas = [
+  "thane", "kalyan", "dombivli", "palava", "lodha", "ghodbunder", "kasarvadavali", "majiwada", "wagle",
+  "kolshet", "balkum", "kalwa", "mumbra", "diva", "shil", "ulhasnagar", "ambernath", "badlapur",
+  "titwala", "bhiwandi", "khadakpada", "airoli",
+]
+# Your focus areas (+10 more). Also what `designlead discover` searches by default.
+priority_areas = ["kalyan", "dombivli", "thane", "palava"]
+min_budget_lakh = 6
+
+[osm]
+# south, west, north, east: Thane through Dombivli and Kalyan.
+bbox = [19.13, 72.94, 19.30, 73.20]
+
+# Centres used to tag map listings that have no address (nearest within 6 km).
+[[osm.area]]
+name = "Thane"
+lat = 19.1972
+lon = 72.9722
+[[osm.area]]
+name = "Ghodbunder Road, Thane"
+lat = 19.2550
+lon = 72.9700
+[[osm.area]]
+name = "Kalwa"
+lat = 19.2000
+lon = 73.0000
+[[osm.area]]
+name = "Diva"
+lat = 19.1880
+lon = 73.0430
+[[osm.area]]
+name = "Dombivli"
+lat = 19.2183
+lon = 73.0867
+[[osm.area]]
+name = "Palava, Dombivli"
+lat = 19.1630
+lon = 73.0830
+[[osm.area]]
+name = "Kalyan"
+lat = 19.2437
+lon = 73.1355
+[[osm.area]]
+name = "Ulhasnagar"
+lat = 19.2215
+lon = 73.1645
+[[osm.area]]
+name = "Bhiwandi"
+lat = 19.2813
+lon = 73.0483

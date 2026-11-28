@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import logging
 import sys
 from pathlib import Path
 
@@ -68,7 +69,7 @@ def cmd_osm(args, cfg):
     if args.role:
         cats = [c for c in cats if c.get("role") == args.role]
     print(f"Querying OpenStreetMap for {len(cats)} categories (be gentle with the public server)...")
-    rows = osm.parse(osm.fetch(cfg, cats), cats)
+    rows = osm.parse(osm.fetch(cfg, cats), cats, cfg["osm"].get("area", []))
     with_phone = sum(1 for r in rows if r["phone"])
     print(f"found {len(rows)} named businesses, {with_phone} with a published phone number")
     if args.dry_run:
@@ -83,43 +84,145 @@ def cmd_osm(args, cfg):
     print(f"stored {created} new outbound leads")
 
 
+def _ai(cfg: dict, args) -> object:
+    from . import ai
+
+    logging.basicConfig(level=logging.WARNING, format="warning: %(message)s")
+    if getattr(args, "no_review", False):
+        cfg.setdefault("ai", {})["review"] = False
+    return ai
+
+
+def _models(ai, cfg: dict, task: str) -> str:
+    worker = ai.model_for(task, cfg)
+    return f"{worker}, reviewed by {ai.model_for(task + '-review', cfg)}" if ai.review_enabled(cfg) else f"{worker}, no review"
+
+
+def cmd_discover(args, cfg):
+    """Search the web for projects handed over recently, or soon, in your focus areas."""
+    ai = _ai(cfg, args)
+    areas = [a.strip() for a in (args.areas or "").split(",") if a.strip()] or \
+        cfg["targeting"].get("priority_areas") or cfg["targeting"]["service_areas"][:3]
+    db = _db(cfg)
+    known = db.known_projects()
+    print(f"Searching for projects in {', '.join(areas)} with possession between {args.months_back} months ago "
+          f"and {args.months_ahead} months from now ({_models(ai, cfg, 'discover')}; skipping {len(known)} known).")
+    print("This uses your own Claude login or API key and takes a few minutes...")
+    res = ai.discover(cfg, areas, args.months_back, args.months_ahead, args.limit, db=db, known=known)
+    found = res["kept"] if args.include_low else [f for f in res["kept"] if f["confidence"] != "low"]
+    low = [f for f in res["kept"] if f not in found]
+    for f in found:
+        when = f"{-f['timeline']} mo ago" if f["timeline"] < 0 else f"in {f['timeline']} mo"
+        print(f"  [{f['confidence']}{', reviewed' if f.get('reviewed') else ''}] {f['name']} ({f['locality']}), possession {when}")
+    for d in res["dropped"]:
+        print(f"  [discarded] {d['name']}: {d['discard_reason']}")
+    if args.dry_run:
+        print(f"{len(found)} kept, {len(res['dropped'])} discarded (runs are logged: designlead ai-usage). "
+              "Run without --dry-run to save them.")
+        return
+    created = 0
+    for f in found:
+        payload = {k: v for k, v in f.items() if k not in ("confidence", "project", "reviewed")}
+        created += ingest(db, cfg, payload, source=f"ai-discover:{f['confidence']}", origin="outbound")["created"]
+    for d in res["dropped"] + [{**_low, "discard_reason": "low confidence"} for _low in low]:
+        payload = {k: v for k, v in d.items() if k not in ("confidence", "project", "reviewed", "discard_reason")}
+        r = ingest(db, cfg, payload, source="ai-discover:rejected", origin="outbound")
+        if r["created"]:
+            db.discard(r["id"], d["discard_reason"])
+    print(f"saved {created} new builder lead(s) and {len(res['dropped']) + len(low)} discarded one(s) "
+          "(browse them: designlead discarded). Next: designlead research --missing-contact 5")
+
+
 def cmd_score(args, cfg):
     db = _db(cfg)
     leads = db.list_leads()
-    if not args.all:
-        leads = [lead for lead in leads if lead["tier"] is None or args.ai]
-    use_ai = args.ai
-    if use_ai:
-        from . import ai
+    if not args.all and not args.ai:
+        leads = [lead for lead in leads if lead["tier"] is None]
+    base = {lead["id"]: score_lead(lead, cfg) for lead in leads}
+    if not args.ai:
+        for lead in leads:
+            b = base[lead["id"]]
+            db.set_score(lead["id"], b.score, b.tier, b.reason_text)
+        print(f"scored {len(leads)} leads")
+        return
 
-    done = 0
-    for lead in leads:
-        base = score_lead(lead, cfg)
-        score, tier, reason, note = base.score, base.tier, base.reason_text, None
-        if use_ai and base.tier != "partner":
-            q = ai.qualify({**lead, "score": base.score, "score_reason": base.reason_text}, cfg)
-            if q:
-                score = round(0.4 * base.score + 0.6 * q["score"])
-                tier = tier_for(score, cfg)
-                reason = f"{base.reason_text} | AI: {q['reason']}"
-                flags = f" Red flags: {', '.join(q['red_flags'])}." if q["red_flags"] else ""
-                note = f"{q['reason']}{flags}\nSuggested reply: {q['first_message']}"
-        db.set_score(lead["id"], score, tier, reason, note)
-        done += 1
-    print(f"scored {done} leads{' (with AI)' if use_ai else ''}")
+    ai = _ai(cfg, args)
+    # Only spend tokens where a human will act: open hot/warm leads (cold too with --all-tiers).
+    pool = [lead for lead in leads if base[lead["id"]].tier != "partner" and lead["stage"] in ("new", "contacted")
+            and (args.all_tiers or base[lead["id"]].tier in ("hot", "warm"))]
+    payload = [{**lead, "score": base[lead["id"]].score, "score_reason": base[lead["id"]].reason_text} for lead in pool]
+    print(f"AI-qualifying up to {len(payload)} lead(s) ({_models(ai, cfg, 'qualify')}); unchanged leads are skipped...")
+    results = ai.qualify_batch(payload, cfg, db, force=args.force)
+    for lead in pool:
+        b, q = base[lead["id"]], results.get(lead["id"])
+        if not q:
+            continue
+        score = round(0.4 * b.score + 0.6 * q["score"])
+        flags = f" Red flags: {', '.join(q['red_flags'])}." if q["red_flags"] else ""
+        tag = "AI (reviewer corrected)" if q.get("reviewed") else "AI"
+        note = f"{q['reason']}{flags}\nSuggested reply: {q['first_message']}"
+        db.set_score(lead["id"], score, tier_for(score, cfg), f"{b.reason_text} | {tag}: {q['reason']}", note)
+    fixed = sum(1 for q in results.values() if q.get("reviewed"))
+    print(f"AI-scored {len(results)} lead(s), {fixed} corrected by the reviewer; "
+          f"{len(pool) - len(results)} unchanged or skipped. Cost: designlead ai-usage")
+
+
+def _print_research(lead: dict, res: dict) -> None:
+    tag = "  (cached; --refresh to search again)" if res["cached"] else ("  (reviewed)" if res.get("reviewed") else "")
+    print(f"#{lead['id']} {lead['name']}{tag}")
+    print("   " + res["briefing"].replace("\n", "\n   "))
+    if res.get("contact_phone") or res.get("contact_email"):
+        opts = " ".join(f"--{k} \"{res['contact_' + k]}\"" for k in ("phone", "email") if res.get("contact_" + k))
+        print(f"   Check the source, then save it: designlead contact {lead['id']} {opts}")
+    print()
 
 
 def cmd_research(args, cfg):
-    from . import ai
+    ai = _ai(cfg, args)
+    db = _db(cfg)
+    if args.lead_id is not None:
+        leads = [db.get_lead(args.lead_id)]
+        if not leads[0]:
+            sys.exit(f"no lead {args.lead_id}")
+    elif args.missing_contact:
+        leads = [lead for lead in db.list_leads() if lead["tier"] in ("hot", "warm")
+                 and lead["stage"] in ("new", "contacted")
+                 and not (lead["phone"] or lead["phone_raw"] or lead["email"])][: args.missing_contact]
+        if not leads:
+            print("Every hot or warm lead already has a contact. Nothing to research.")
+            return
+    else:
+        sys.exit("give a lead id, or --missing-contact N")
+    print(f"Researching {len(leads)} lead(s) ({_models(ai, cfg, 'research')})...")
+    results = ai.research_many(leads, cfg, db, refresh=args.refresh)
+    for lead in leads:
+        res = results.get(lead["id"])
+        if res is None:
+            print(f"#{lead['id']} {lead['name']}: no briefing produced (see warnings above).")
+            continue
+        if not res["cached"]:
+            db.set_note(lead["id"], res["briefing"])
+        _print_research(lead, res)
+
+
+def cmd_ai_usage(args, cfg):
+    from datetime import datetime, timedelta
 
     db = _db(cfg)
-    lead = db.get_lead(args.lead_id)
-    if not lead:
-        sys.exit(f"no lead {args.lead_id}")
-    note = ai.research(lead, cfg)
-    if note:
-        db.set_note(lead["id"], note)
-    print(note or "No briefing produced (see warnings above).")
+    since = (datetime.now() - timedelta(days=args.days)).isoformat(timespec="seconds") if args.days else None
+    rows = db.ai_usage(since)
+    if not rows:
+        print("No AI runs yet.")
+        return
+    print(f"AI usage {'in the last %d days' % args.days if args.days else 'all time'} "
+          "(SDK estimates; on a Claude plan this counts against your plan limits):")
+    total = 0.0
+    for r in rows:
+        total += r["cost"] or 0
+        print(f"  {r['task']:<9} {r['model']:<7} runs={r['runs']:<4} ${r['cost'] or 0:>7.3f}  "
+              f"in={r['input_tokens'] or 0:>8,} out={r['output_tokens'] or 0:>7,} "
+              f"cached-in={r['cache_read'] or 0:>8,} web={r['web_calls'] or 0}")
+    print(f"  total ${total:.3f}")
 
 
 def cmd_contact(args, cfg):
@@ -195,6 +298,38 @@ def cmd_stage(args, cfg):
     print(f"lead {args.lead_id} -> {args.stage}" + (f" ({cancelled} automated follow-ups cancelled)" if cancelled else ""))
 
 
+def cmd_discard(args, cfg):
+    db = _db(cfg)
+    for lid in args.lead_ids:
+        if not db.get_lead(lid):
+            print(f"no lead {lid}")
+            continue
+        cancelled = db.discard(lid, args.reason or "")
+        print(f"lead {lid} discarded" + (f" ({cancelled} follow-ups cancelled)" if cancelled else ""))
+
+
+def cmd_restore(args, cfg):
+    db = _db(cfg)
+    for lid in args.lead_ids:
+        lead = db.get_lead(lid)
+        if not lead:
+            print(f"no lead {lid}")
+            continue
+        db.restore(lid)
+        if not db.pending_tasks(lid):
+            followup.schedule(db, cfg, lid)
+        print(f"lead {lid} restored")
+
+
+def cmd_discarded(args, cfg):
+    leads = _db(cfg).list_leads(discarded=True)
+    if not leads:
+        print("No discarded leads.")
+        return
+    for lead in leads:
+        print(f"#{lead['id']:<4} {lead['discarded_at'][:10]}  {(lead['name'] or '?')[:40]:<40} {lead['discard_reason'] or ''}")
+
+
 def cmd_stop(args, cfg):
     phone = normalize_in(args.phone)
     if not phone:
@@ -205,7 +340,7 @@ def cmd_stop(args, cfg):
 
 def cmd_stats(args, cfg):
     s = _db(cfg).stats()
-    print(f"total leads: {s['total']}  (opted out: {s['opted_out']})")
+    print(f"total leads: {s['total']}  (discarded: {s['discarded']}, opted out: {s['opted_out']})")
     print("by tier :", s["by_tier"])
     print("by stage:", s["by_stage"])
     print("by source:")
@@ -251,14 +386,34 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_osm)
 
+    s = sub.add_parser("discover", help="AI web search for projects handed over recently or soon in your areas")
+    s.add_argument("--areas", help="comma-separated, e.g. 'Kalyan,Dombivli,Thane' (default: priority_areas)")
+    s.add_argument("--months-back", type=int, default=9, help="possession up to this many months ago (default 9)")
+    s.add_argument("--months-ahead", type=int, default=6, help="possession up to this many months ahead (default 6)")
+    s.add_argument("--limit", type=int, default=10)
+    s.add_argument("--include-low", action="store_true", help="also keep low-confidence results")
+    s.add_argument("--dry-run", action="store_true", help="show results without saving")
+    s.add_argument("--no-review", action="store_true", help="skip the reviewer step (cheaper, less reliable)")
+    s.set_defaults(fn=cmd_discover)
+
     s = sub.add_parser("score", help="(re)score leads")
-    s.add_argument("--ai", action="store_true", help="refine with Claude (needs your own Claude login or API key)")
+    s.add_argument("--ai", action="store_true", help="refine open hot/warm leads with Claude (batched, cached)")
     s.add_argument("--all", action="store_true", help="rescore everything, not just unscored leads")
+    s.add_argument("--all-tiers", action="store_true", help="with --ai, include cold leads too")
+    s.add_argument("--force", action="store_true", help="with --ai, ignore the cache and re-send unchanged leads")
+    s.add_argument("--no-review", action="store_true", help="with --ai, skip the reviewer step")
     s.set_defaults(fn=cmd_score)
 
-    s = sub.add_parser("research", help="AI call briefing for one lead (web search)")
-    s.add_argument("lead_id", type=int)
+    s = sub.add_parser("research", help="AI call briefing + published contact (web search, cached)")
+    s.add_argument("lead_id", type=int, nargs="?")
+    s.add_argument("--missing-contact", type=int, metavar="N", help="research the top N hot/warm leads with no contact")
+    s.add_argument("--refresh", action="store_true", help="search again even if a briefing is cached")
+    s.add_argument("--no-review", action="store_true", help="skip the reviewer step")
     s.set_defaults(fn=cmd_research)
+
+    s = sub.add_parser("ai-usage", help="what the AI runs have cost, by task and model")
+    s.add_argument("--days", type=int, default=30, help="look back this many days (0 = all time)")
+    s.set_defaults(fn=cmd_ai_usage)
 
     s = sub.add_parser("contact", help="add a phone/email you found for a lead, then rescore")
     s.add_argument("lead_id", type=int)
@@ -289,6 +444,17 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("stop", help="record an opt-out (someone replied STOP)")
     s.add_argument("phone")
     s.set_defaults(fn=cmd_stop)
+
+    s = sub.add_parser("discard", help="hide leads that aren't a fit (they stay browsable and can be restored)")
+    s.add_argument("lead_ids", type=int, nargs="+")
+    s.add_argument("--reason", help="why, e.g. 'not a fit' or 'duplicate'")
+    s.set_defaults(fn=cmd_discard)
+
+    s = sub.add_parser("restore", help="bring discarded leads back")
+    s.add_argument("lead_ids", type=int, nargs="+")
+    s.set_defaults(fn=cmd_restore)
+
+    sub.add_parser("discarded", help="list discarded leads and why").set_defaults(fn=cmd_discarded)
 
     sub.add_parser("stats", help="funnel and source report").set_defaults(fn=cmd_stats)
 

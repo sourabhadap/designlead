@@ -75,7 +75,7 @@ def ingest(
     if origin == "inbound" and consent and not (fields["phone"] or fields["email"]):
         raise LeadError("a valid Indian mobile number or an email is required")
 
-    key = dedupe_key(fields)
+    key = str(payload.get("dedupe_key") or "") or dedupe_key(fields)
     previous = db.find_by_key(key)
     lead_id, created = db.upsert_lead(fields, key)
     # A sourced lead who later submits our form has now opted in: switch them to the inbound sequence.

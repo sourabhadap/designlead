@@ -66,3 +66,17 @@ def test_rejects_foreign_host(dash):
     url, _ = dash
     code, _ = call(url + "/api/leads", host="evil.example.com")
     assert code == 403
+
+
+def test_discard_and_restore(dash, cfg):
+    url, lead_id = dash
+    code, body = call(url + "/api/discard", json.dumps({"lead_id": lead_id, "reason": "not a fit"}).encode())
+    assert code == 200 and json.loads(body)["cancelled"] > 0
+    assert json.loads(call(url + "/api/leads")[1])["leads"] == []
+    gone = json.loads(call(url + "/api/leads?discarded=1")[1])["leads"]
+    assert gone[0]["id"] == lead_id and gone[0]["discard_reason"] == "not a fit"
+    assert json.loads(call(url + "/api/today")[1])["tasks"] == []
+    assert json.loads(call(url + "/api/stats")[1])["discarded"] == 1
+    assert call(url + "/api/restore", json.dumps({"lead_id": lead_id}).encode())[0] == 200
+    assert json.loads(call(url + "/api/leads")[1])["leads"][0]["id"] == lead_id
+    assert json.loads(call(url + "/api/today")[1])["tasks"]  # follow-ups rescheduled

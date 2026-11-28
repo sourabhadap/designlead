@@ -49,6 +49,8 @@ def _lead_view(lead: dict, opted_out: bool) -> dict:
         "bhk": lead["bhk"],
         "message": lead["message"] or "",
         "created_at": lead["created_at"],
+        "discarded_at": lead.get("discarded_at"),
+        "discard_reason": lead.get("discard_reason") or "",
         "opted_out": opted_out,
     }
 
@@ -99,8 +101,9 @@ def make_dashboard(cfg: dict, port: int | None = None) -> ThreadingHTTPServer:
                     q = parse_qs(url.query)
                     tier = (q.get("tier") or [None])[0] or None
                     stage = (q.get("stage") or [None])[0] or None
+                    discarded = (q.get("discarded") or ["0"])[0] == "1"
                     leads = [_lead_view(lead, db.is_opted_out(lead["phone"]))
-                             for lead in db.list_leads(tier=tier, stage=stage)]
+                             for lead in db.list_leads(tier=tier, stage=stage, discarded=discarded)]
                     return self._json(200, {"leads": leads, "stages": list(STAGES)})
                 if url.path == "/api/today":
                     tasks = [
@@ -144,6 +147,17 @@ def make_dashboard(cfg: dict, port: int | None = None) -> ThreadingHTTPServer:
                         return self._json(404, {"error": f"no lead {lead_id}"})
                     cancelled = followup.mark_stage(db, lead_id, stage)
                     return self._json(200, {"ok": True, "cancelled": cancelled})
+                if self.path in ("/api/discard", "/api/restore"):
+                    lead_id = body.get("lead_id")
+                    if not isinstance(lead_id, int) or not db.get_lead(lead_id):
+                        return self._json(404, {"error": "no such lead"})
+                    if self.path == "/api/discard":
+                        cancelled = db.discard(lead_id, str(body.get("reason") or "")[:300])
+                        return self._json(200, {"ok": True, "cancelled": cancelled})
+                    db.restore(lead_id)
+                    if not db.pending_tasks(lead_id):
+                        followup.schedule(db, cfg, lead_id)
+                    return self._json(200, {"ok": True})
                 if self.path == "/api/done":
                     task_id = body.get("task_id")
                     if not isinstance(task_id, int):

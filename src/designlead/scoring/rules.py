@@ -48,6 +48,10 @@ def score_lead(lead: dict, cfg: dict) -> Score:
         reasons.append("+15 inside service area")
     elif place.strip():
         reasons.append("outside service area")
+    focus = next((a for a in t.get("priority_areas", []) if a and a.lower() in place), None)
+    if focus:
+        pts += 10
+        reasons.append(f"+10 in your focus area ({focus.title()})")
 
     budget = lead.get("budget_lakh")
     min_budget = t["min_budget_lakh"]
